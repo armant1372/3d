@@ -84,7 +84,17 @@ function FlipCard({
           className="absolute inset-0 overflow-hidden rounded-xl shadow-[0_18px_50px_-12px_rgba(0,0,0,0.7)] ring-1 ring-white/10"
           style={{ backfaceVisibility: "hidden" }}
         >
-          <img src={src} alt={NAMES[index % NAMES.length]} loading="lazy" className="h-full w-full object-cover" />
+          <div className="absolute inset-0 bg-gradient-to-br from-panel via-[#12233f] to-[#0a3b46]" />
+          <img
+            src={src}
+            alt={NAMES[index % NAMES.length]}
+            loading="lazy"
+            referrerPolicy="no-referrer"
+            onError={(e) => {
+              (e.currentTarget as HTMLImageElement).style.display = "none";
+            }}
+            className="relative h-full w-full object-cover"
+          />
           <div className="absolute inset-0 bg-black/15 transition-colors duration-300 group-hover:bg-transparent" />
           <span className="absolute bottom-1.5 right-2 font-display text-xs text-fog/90 drop-shadow">
             {fa(index + 1).padStart(2, "۰")}

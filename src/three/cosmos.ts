@@ -266,6 +266,15 @@ export function createCosmos(canvas: HTMLCanvasElement): CosmosAPI {
   function animate() {
     raf = requestAnimationFrame(animate);
     const t = clock.getElapsedTime();
+    try {
+      frame(t);
+    } catch (err) {
+      /* keep the loop alive even if one frame fails */
+      console.warn("cosmos frame error:", err);
+    }
+  }
+
+  function frame(t: number) {
 
     /* camera easing toward scroll target + float */
     smoothCam.x += (targetCam.x - smoothCam.x) * 0.05;
@@ -315,7 +324,11 @@ export function createCosmos(canvas: HTMLCanvasElement): CosmosAPI {
     const am = atmo.material as THREE.ShaderMaterial;
     am.uniforms.uTime.value = t;
 
-    composer.render();
+    try {
+      composer.render();
+    } catch {
+      renderer.render(scene, camera);
+    }
   }
   animate();
 

@@ -1,6 +1,27 @@
-import { useEffect, useRef, useState } from "react";
+import { Component, useEffect, useRef, useState, type ReactNode } from "react";
 import gsap from "gsap";
 import { ScrollTrigger } from "gsap/ScrollTrigger";
+
+/* If a subtree crashes, show a calm fallback instead of a blank page */
+class SafeSection extends Component<{ children: ReactNode; label: string }, { failed: boolean }> {
+  state = { failed: false };
+  static getDerivedStateFromError() {
+    return { failed: true };
+  }
+  componentDidCatch(err: unknown) {
+    console.warn("section fallback:", err);
+  }
+  render() {
+    if (this.state.failed) {
+      return (
+        <section className="relative flex min-h-[60vh] items-center justify-center">
+          <p className="font-display text-3xl text-muted">{this.props.label} — به‌زودی</p>
+        </section>
+      );
+    }
+    return this.props.children;
+  }
+}
 import { createCosmos, type CosmosAPI } from "./three/cosmos";
 import {
   Cursor,
@@ -85,9 +106,15 @@ export default function App() {
     apiRef.current?.setEnergy(energy);
   }, [energy]);
 
-  /* ---------- lock scroll during intro ---------- */
+  /* ---------- lock scroll during intro (with hard fail-safe) ---------- */
   useEffect(() => {
     document.documentElement.style.overflow = loaded ? "" : "hidden";
+  }, [loaded]);
+
+  useEffect(() => {
+    if (loaded) return;
+    const t = window.setTimeout(() => setLoaded(true), 4500);
+    return () => window.clearTimeout(t);
   }, [loaded]);
 
   /* ---------- GSAP: word-mask titles + drift parallax ---------- */
@@ -177,7 +204,9 @@ export default function App() {
 
         <Skills onEnergy={setEnergy} />
 
-        <ArcGallery />
+        <SafeSection label="کهکشانِ پروژه‌ها">
+          <ArcGallery />
+        </SafeSection>
 
         <Business onEnergy={setEnergy} />
 

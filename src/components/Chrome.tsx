@@ -78,17 +78,26 @@ export function IntroOverlay({ onDone }: { onDone: () => void }) {
   const barRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
+    let finished = false;
+    const finish = () => {
+      if (finished) return;
+      finished = true;
+      gsap.to(rootRef.current, {
+        yPercent: -100,
+        duration: 0.85,
+        ease: "power4.inOut",
+        onComplete: onDone,
+      });
+    };
+    /* fail-safe: whatever happens, the page must load */
+    const failsafe = window.setTimeout(finish, 3600);
+    if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
+      window.clearTimeout(failsafe);
+      onDone();
+      return;
+    }
     const obj = { p: 0 };
-    const tl = gsap.timeline({
-      onComplete: () => {
-        gsap.to(rootRef.current, {
-          yPercent: -100,
-          duration: 0.9,
-          ease: "power4.inOut",
-          onComplete: onDone,
-        });
-      },
-    });
+    const tl = gsap.timeline({ onComplete: () => { window.clearTimeout(failsafe); finish(); } });
     tl.to(obj, {
       p: 100,
       duration: 1.8,
@@ -111,6 +120,7 @@ export function IntroOverlay({ onDone }: { onDone: () => void }) {
         0.9
       );
     return () => {
+      window.clearTimeout(failsafe);
       tl.kill();
     };
   }, [onDone]);
