@@ -1,286 +1,283 @@
 import { useEffect, useRef, useState } from "react";
+import gsap from "gsap";
 import { fa } from "../hooks";
 
-/* ---------------- custom cursor ---------------- */
-export function CustomCursor() {
+/* ================= custom cursor ================= */
+
+export function Cursor() {
   const dotRef = useRef<HTMLDivElement>(null);
   const ringRef = useRef<HTMLDivElement>(null);
   const labelRef = useRef<HTMLSpanElement>(null);
 
   useEffect(() => {
     if (window.matchMedia("(pointer: coarse)").matches) return;
-    let x = window.innerWidth / 2;
-    let y = window.innerHeight / 2;
-    let rx = x;
-    let ry = y;
-    let raf = 0;
-    const move = (e: MouseEvent) => {
-      x = e.clientX;
-      y = e.clientY;
-      if (dotRef.current)
-        dotRef.current.style.transform = `translate(${x}px, ${y}px)`;
-    };
+    document.documentElement.classList.add("has-cursor");
+    const dot = dotRef.current!;
+    const ring = ringRef.current!;
+    const label = labelRef.current!;
+    let x = innerWidth / 2, y = innerHeight / 2, rx = x, ry = y, hover = false, down = false;
+
+    const move = (e: MouseEvent) => { x = e.clientX; y = e.clientY; };
     const over = (e: MouseEvent) => {
-      const ring = ringRef.current;
-      if (!ring) return;
       const t = e.target as HTMLElement;
-      const labeled = t.closest("[data-cursor]") as HTMLElement | null;
-      const hoverable = t.closest("a, button, [data-hover]");
-      if (labeled) {
-        ring.classList.add("is-label");
-        ring.classList.remove("is-hover");
-        if (labelRef.current)
-          labelRef.current.textContent = labeled.dataset.cursor || "";
-      } else if (hoverable) {
-        ring.classList.add("is-hover");
-        ring.classList.remove("is-label");
+      const interactive = t.closest("a, button, [data-hover], [data-cursor]");
+      const tagged = t.closest("[data-cursor]") as HTMLElement | null;
+      hover = !!interactive;
+      ring.classList.toggle("cursor-hover", hover);
+      dot.classList.toggle("cursor-hover", hover);
+      if (tagged?.dataset.cursor) {
+        label.textContent = tagged.dataset.cursor;
+        ring.classList.add("cursor-label");
       } else {
-        ring.classList.remove("is-hover", "is-label");
+        ring.classList.remove("cursor-label");
       }
     };
+    const dn = () => { down = true; ring.classList.add("cursor-down"); };
+    const up = () => { down = false; ring.classList.remove("cursor-down"); };
+    window.addEventListener("mousemove", move, { passive: true });
+    window.addEventListener("mouseover", over, { passive: true });
+    window.addEventListener("mousedown", dn);
+    window.addEventListener("mouseup", up);
+
+    let raf = 0;
     const loop = () => {
-      rx += (x - rx) * 0.16;
-      ry += (y - ry) * 0.16;
-      if (ringRef.current)
-        ringRef.current.style.transform = `translate(${rx}px, ${ry}px)`;
       raf = requestAnimationFrame(loop);
+      rx += (x - rx) * (hover ? 0.2 : 0.12);
+      ry += (y - ry) * (hover ? 0.2 : 0.12);
+      const s = down ? 0.8 : 1;
+      dot.style.transform = `translate3d(${x}px, ${y}px, 0) translate(-50%,-50%) scale(${s})`;
+      ring.style.transform = `translate3d(${rx}px, ${ry}px, 0) translate(-50%,-50%) scale(${s})`;
     };
-    window.addEventListener("mousemove", move);
-    window.addEventListener("mouseover", over);
-    raf = requestAnimationFrame(loop);
+    loop();
+
     return () => {
+      cancelAnimationFrame(raf);
       window.removeEventListener("mousemove", move);
       window.removeEventListener("mouseover", over);
-      cancelAnimationFrame(raf);
+      window.removeEventListener("mousedown", dn);
+      window.removeEventListener("mouseup", up);
+      document.documentElement.classList.remove("has-cursor");
     };
   }, []);
 
   return (
     <>
       <div ref={ringRef} className="cursor-ring">
-        <span ref={labelRef} className="cursor-label" />
+        <span ref={labelRef} className="cursor-label-text" />
       </div>
       <div ref={dotRef} className="cursor-dot" />
     </>
   );
 }
 
-/* ---------------- scroll progress bar ---------------- */
-export function ProgressBar() {
+/* ================= intro overlay ================= */
+
+export function IntroOverlay({ onDone }: { onDone: () => void }) {
+  const rootRef = useRef<HTMLDivElement>(null);
+  const pctRef = useRef<HTMLSpanElement>(null);
   const barRef = useRef<HTMLDivElement>(null);
+
   useEffect(() => {
-    let raf = 0;
-    const update = () => {
-      raf = 0;
-      const max = document.documentElement.scrollHeight - window.innerHeight;
-      const p = max > 0 ? window.scrollY / max : 0;
-      if (barRef.current) barRef.current.style.transform = `scaleX(${p})`;
-    };
-    const onScroll = () => {
-      if (!raf) raf = requestAnimationFrame(update);
-    };
-    update();
-    window.addEventListener("scroll", onScroll, { passive: true });
+    const obj = { p: 0 };
+    const tl = gsap.timeline({
+      onComplete: () => {
+        gsap.to(rootRef.current, {
+          yPercent: -100,
+          duration: 0.9,
+          ease: "power4.inOut",
+          onComplete: onDone,
+        });
+      },
+    });
+    tl.to(obj, {
+      p: 100,
+      duration: 1.8,
+      ease: "power2.inOut",
+      onUpdate: () => {
+        if (pctRef.current) pctRef.current.textContent = fa(Math.round(obj.p));
+        if (barRef.current) barRef.current.style.width = `${obj.p}%`;
+      },
+    })
+      .fromTo(
+        ".intro-word",
+        { yPercent: 130 },
+        { yPercent: 0, duration: 1.1, stagger: 0.14, ease: "power4.out" },
+        0.35
+      )
+      .fromTo(
+        ".intro-meta",
+        { opacity: 0, y: 14 },
+        { opacity: 1, y: 0, duration: 0.7, stagger: 0.1, ease: "power3.out" },
+        0.9
+      );
     return () => {
-      window.removeEventListener("scroll", onScroll);
-      if (raf) cancelAnimationFrame(raf);
-    };
-  }, []);
-  return (
-    <div className="fixed top-0 right-0 left-0 z-[80] h-[3px] bg-line/40">
-      <div
-        ref={barRef}
-        className="h-full origin-right bg-gradient-to-l from-amber via-coral to-teal"
-        style={{ transform: "scaleX(0)" }}
-      />
-    </div>
-  );
-}
-
-/* ---------------- top header ---------------- */
-const NAV = [
-  { id: "hero", label: "خانه" },
-  { id: "about", label: "درباره من" },
-  { id: "skills", label: "تخصص‌ها" },
-  { id: "business", label: "کسب‌وکار" },
-  { id: "work", label: "پروژه‌ها" },
-  { id: "contact", label: "تماس" },
-];
-
-export function Header({ active }: { active: string }) {
-  const [scrolled, setScrolled] = useState(false);
-  useEffect(() => {
-    const onScroll = () => setScrolled(window.scrollY > 40);
-    onScroll();
-    window.addEventListener("scroll", onScroll, { passive: true });
-    return () => window.removeEventListener("scroll", onScroll);
-  }, []);
-
-  const go = (id: string) =>
-    document.getElementById(id)?.scrollIntoView({ behavior: "smooth" });
-
-  return (
-    <header
-      className={`fixed top-0 right-0 left-0 z-[70] transition-all duration-500 ${
-        scrolled ? "bg-ink/70 backdrop-blur-md border-b border-line/60" : ""
-      }`}
-    >
-      <div className="mx-auto flex max-w-7xl items-center justify-between px-5 py-4 lg:px-10">
-        <button
-          onClick={() => go("hero")}
-          data-hover
-          className="group flex items-center gap-2.5"
-        >
-          <svg
-            viewBox="0 0 32 32"
-            className="h-8 w-8 transition-transform duration-500 group-hover:rotate-180"
-          >
-            <polygon points="16,3 29,24 3,24" fill="#f2a33c" />
-            <polygon points="16,29 7,14 25,14" fill="#2cc9ae" opacity=".8" />
-          </svg>
-          <span className="font-display text-2xl leading-none text-fog">
-            آرمان<span className="text-amber">راد</span>
-          </span>
-        </button>
-
-        <nav className="hidden items-center gap-7 md:flex">
-          {NAV.slice(1).map((n, i) => (
-            <button
-              key={n.id}
-              data-hover
-              onClick={() => go(n.id)}
-              className={`group relative text-sm font-medium transition-colors ${
-                active === n.id ? "text-amber" : "text-muted hover:text-fog"
-              }`}
-            >
-              <span className="me-1.5 font-display text-[11px] opacity-60">
-                {fa(i + 1).padStart(2, "۰")}
-              </span>
-              {n.label}
-              <span
-                className={`absolute -bottom-1.5 right-0 h-px bg-amber transition-all duration-400 ${
-                  active === n.id ? "w-full" : "w-0 group-hover:w-full"
-                }`}
-              />
-            </button>
-          ))}
-        </nav>
-
-        <button
-          data-hover
-          onClick={() => go("contact")}
-          className="magnetic group relative overflow-hidden border border-teal/50 px-4 py-2 text-sm font-bold text-teal transition-colors duration-300 hover:text-ink"
-        >
-          <span className="absolute inset-0 -z-0 translate-y-full bg-teal transition-transform duration-400 ease-out group-hover:translate-y-0" />
-          <span className="relative z-10 flex items-center gap-2">
-            <span className="blink inline-block h-2 w-2 rounded-full bg-current" />
-            آماده همکاری
-          </span>
-        </button>
-      </div>
-    </header>
-  );
-}
-
-/* ---------------- side rail ---------------- */
-export function Rail({ active }: { active: string }) {
-  const go = (id: string) =>
-    document.getElementById(id)?.scrollIntoView({ behavior: "smooth" });
-  return (
-    <div className="fixed left-6 top-1/2 z-[70] hidden -translate-y-1/2 flex-col gap-5 min-[1440px]:flex">
-      {NAV.map((n) => (
-        <button
-          key={n.id}
-          data-hover
-          onClick={() => go(n.id)}
-          className="group flex items-center gap-3"
-          aria-label={n.label}
-        >
-          <span
-            className={`text-[11px] font-bold transition-all duration-300 ${
-              active === n.id
-                ? "text-amber opacity-100"
-                : "text-muted opacity-0 group-hover:opacity-100"
-            }`}
-          >
-            {n.label}
-          </span>
-          <span
-            className={`block h-px transition-all duration-400 ${
-              active === n.id
-                ? "w-8 bg-amber"
-                : "w-4 bg-line group-hover:w-6 group-hover:bg-muted"
-            }`}
-          />
-        </button>
-      ))}
-    </div>
-  );
-}
-
-/* ---------------- ambient CSS backdrop ---------------- */
-export function BackdropFX() {
-  return (
-    <div className="pointer-events-none fixed inset-0 z-[1]">
-      <div
-        className="absolute inset-0 opacity-[0.16]"
-        style={{
-          background:
-            "radial-gradient(52rem 36rem at 85% -6%, rgba(44,201,174,0.5), transparent 62%), radial-gradient(46rem 34rem at 8% 108%, rgba(242,163,60,0.42), transparent 60%), radial-gradient(38rem 28rem at 50% 55%, rgba(79,184,255,0.14), transparent 65%)",
-        }}
-      />
-      <div
-        className="absolute inset-0"
-        style={{
-          background:
-            "radial-gradient(120rem 70rem at 50% 45%, transparent 55%, rgba(4,8,14,0.72) 100%)",
-        }}
-      />
-    </div>
-  );
-}
-
-/* ---------------- intro overlay ---------------- */
-export function Intro({ onDone }: { onDone: () => void }) {
-  const [phase, setPhase] = useState<0 | 1 | 2>(0);
-  useEffect(() => {
-    const t1 = window.setTimeout(() => setPhase(1), 1500);
-    const t2 = window.setTimeout(() => {
-      setPhase(2);
-      onDone();
-    }, 2400);
-    return () => {
-      window.clearTimeout(t1);
-      window.clearTimeout(t2);
+      tl.kill();
     };
   }, [onDone]);
 
-  if (phase === 2) return null;
-  const name = "آرمان راد";
   return (
-    <div className={`intro-overlay ${phase === 1 ? "done" : ""}`}>
-      <div className="text-center">
-        <div className="font-display text-6xl text-fog sm:text-8xl" dir="rtl">
-          {name.split("").map((ch, i) => (
-            <span
-              key={i}
-              className="intro-letter"
-              style={{ animationDelay: `${0.08 * i + 0.15}s` }}
-            >
-              {ch === " " ? "\u00A0" : ch}
-            </span>
-          ))}
+    <div ref={rootRef} className="fixed inset-0 z-[100] grid place-items-center bg-abyss">
+      <div className="flex w-full max-w-xl flex-col items-center px-6 text-center">
+        <div className="mb-8 overflow-hidden font-display text-8xl leading-none text-fog sm:text-9xl">
+          <span className="intro-word inline-block text-amber">افق</span>
         </div>
-        <div className="mx-auto mt-6 h-px w-56 overflow-hidden bg-line">
-          <div className="intro-bar h-full w-full bg-gradient-to-l from-amber to-teal" />
+        <div className="mb-10 overflow-hidden">
+          <span className="intro-word intro-meta inline-block font-mono text-xs tracking-[0.6em] text-muted" dir="ltr">
+            HORIZON — 2015 / 1404
+          </span>
         </div>
-        <p
-          className="intro-letter mt-5 text-sm text-muted"
-          style={{ animationDelay: "0.9s" }}
-        >
-          وب‌سایت سه‌بعدی تعاملی
-        </p>
+        <div className="mb-3 h-px w-64 overflow-hidden bg-line">
+          <div ref={barRef} className="h-full w-0 bg-gradient-to-l from-amber via-coral to-teal" />
+        </div>
+        <span ref={pctRef} className="font-display text-3xl text-fog">
+          ۰
+        </span>
+      </div>
+      <div className="absolute bottom-8 left-1/2 -translate-x-1/2 overflow-hidden">
+        <span className="intro-meta intro-word inline-block text-xs text-muted">
+          در حال آماده‌سازی صحنه سه‌بعدی…
+        </span>
       </div>
     </div>
+  );
+}
+
+/* ================= side menu + overlay nav ================= */
+
+const NAV = [
+  { id: "hero", label: "افق", en: "HORIZON", num: "۰۱" },
+  { id: "about", label: "قصهٔ من", en: "STORY", num: "۰۲" },
+  { id: "skills", label: "کیهانِ مهارت‌ها", en: "COSMOS", num: "۰۳" },
+  { id: "works", label: "پروژه‌ها", en: "GALAXY", num: "۰۴" },
+  { id: "business", label: "استودیو نُوا", en: "STUDIO", num: "۰۵" },
+  { id: "contact", label: "بی‌نهایت", en: "INFINITY", num: "۰۶" },
+];
+
+export function SideMenu() {
+  const [open, setOpen] = useState(false);
+
+  useEffect(() => {
+    document.documentElement.style.overflow = open ? "hidden" : "";
+    return () => {
+      document.documentElement.style.overflow = "";
+    };
+  }, [open]);
+
+  const go = (id: string) => {
+    setOpen(false);
+    window.setTimeout(() => {
+      document.getElementById(id)?.scrollIntoView({ behavior: "smooth" });
+    }, 350);
+  };
+
+  return (
+    <>
+      {/* burger + vertical label */}
+      <div className="fixed left-5 top-5 z-[90] flex flex-col items-center gap-5 sm:left-7 sm:top-7">
+        <button
+          data-hover
+          data-open={open ? "1" : "0"}
+          aria-label="منو"
+          onClick={() => setOpen((v) => !v)}
+          className={`burger grid h-12 w-12 place-items-center border backdrop-blur-md transition-colors duration-300 ${
+            open ? "border-amber bg-amber/10" : "border-line bg-abyss/50 hover:border-amber/70"
+          }`}
+        >
+          <span className="burger-box">
+            <span />
+            <span />
+            <span />
+          </span>
+        </button>
+        <span className="vertical-text hidden select-none font-mono text-[10px] tracking-[0.5em] text-muted md:block" dir="ltr">
+          SPACE — فضا
+        </span>
+      </div>
+
+      {/* overlay nav */}
+      <div className={`nav-overlay ${open ? "open" : ""}`}>
+        <div className="flex h-full flex-col justify-between px-6 pb-8 pt-24 sm:px-14">
+          <nav className="flex flex-col gap-1">
+            {NAV.map((n, i) => (
+              <button
+                key={n.id}
+                data-hover
+                onClick={() => go(n.id)}
+                className="nav-link group flex items-baseline gap-5 border-b border-line/50 py-4 text-right transition-all duration-500 hover:pr-5 sm:py-5"
+                style={{ transitionDelay: open ? `${120 + i * 60}ms` : "0ms" }}
+              >
+                <span className="font-display text-lg text-amber/70">{n.num}</span>
+                <span className="font-display text-4xl leading-tight text-fog transition-colors duration-300 group-hover:text-amber sm:text-6xl">
+                  {n.label}
+                </span>
+                <span className="mr-auto font-mono text-[10px] tracking-[0.4em] text-muted opacity-0 transition-all duration-300 group-hover:opacity-100" dir="ltr">
+                  {n.en}
+                </span>
+              </button>
+            ))}
+          </nav>
+          <div className="flex flex-wrap items-center justify-between gap-4 text-sm text-muted">
+            <span>
+              ساخته‌شده با <span className="text-amber">Three.js</span> و{" "}
+              <span className="text-teal">GSAP</span> — الهام از vaalentin/2015
+            </span>
+            <a dir="ltr" href="mailto:hello@armanrad.dev" data-hover className="u-link font-mono text-xs tracking-widest text-fog">
+              hello@armanrad.dev
+            </a>
+          </div>
+        </div>
+      </div>
+    </>
+  );
+}
+
+/* ================= top bar ================= */
+
+export function TopBar() {
+  return (
+    <div className="fixed right-5 top-5 z-[80] flex items-center gap-4 sm:right-7 sm:top-7">
+      <div className="text-left sm:text-right">
+        <a href="#hero" data-hover className="block font-display text-2xl leading-none text-fog transition-colors hover:text-amber">
+          آرمان راد
+        </a>
+        <span className="mt-1 hidden text-[11px] text-muted sm:block">توسعه‌دهنده تجربه‌های سه‌بعدی وب</span>
+      </div>
+      <span className="flex items-center gap-2 border border-teal/40 bg-abyss/50 px-3 py-2 text-[11px] font-bold text-teal backdrop-blur-md">
+        <span className="blink h-1.5 w-1.5 rounded-full bg-teal" />
+        آنلاین
+      </span>
+    </div>
+  );
+}
+
+/* ================= scroll HUD (vaalentin style) ================= */
+
+export function ScrollHUD({ fill, chapter, total }: { fill: number; chapter: number; total: number }) {
+  return (
+    <div className="pointer-events-none fixed bottom-5 left-1/2 z-[60] flex -translate-x-1/2 items-center gap-4 border border-line/60 bg-abyss/60 px-5 py-3 backdrop-blur-md">
+      <span className="text-[11px] font-bold text-muted">اسکرول</span>
+      <span className="block h-px w-32 overflow-hidden bg-line sm:w-44">
+        <span
+          className="block h-full bg-gradient-to-l from-amber via-coral to-teal transition-[width] duration-150 ease-out"
+          style={{ width: `${fill * 100}%` }}
+        />
+      </span>
+      <span className="font-display text-lg leading-none text-fog">
+        {fa(chapter + 1).padStart(2, "۰")}
+        <span className="mx-1 text-muted">/</span>
+        <span className="text-muted">{fa(total).padStart(2, "۰")}</span>
+      </span>
+    </div>
+  );
+}
+
+/* ================= noise + vignette ================= */
+
+export function NoiseVignette() {
+  return (
+    <>
+      <div className="noise" />
+      <div className="vignette" />
+    </>
   );
 }

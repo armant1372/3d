@@ -1,40 +1,31 @@
-import { useEffect, useRef, useState } from "react";
+import { useState } from "react";
 import {
+  ArrowUp,
+  Check,
   Github,
   Instagram,
   Linkedin,
+  Plus,
   Send,
   Twitter,
-  ArrowUp,
-  Plus,
-  Check,
-  Sparkles,
 } from "lucide-react";
-import { fa, useCounter, useMagnetic, useReveal, useScramble, useTilt } from "../hooks";
+import { fa, useCounter, useMagnetic, useReveal } from "../hooks";
 
-/* ================= shared ================= */
+/* ================= shared head ================= */
 
-function SectionHead({
-  num,
-  title,
-  en,
-  ghost,
-}: {
-  num: string;
-  title: string;
-  en: string;
-  ghost: string;
-}) {
+function SectionHead({ num, title, en, ghost }: { num: string; title: string; en: string; ghost: string }) {
   return (
     <div className="relative mb-14 flex items-end justify-between gap-6 lg:mb-20">
       <div data-reveal>
         <div className="mb-5 flex items-center gap-4">
           <span className="font-display text-2xl leading-none text-amber">{num}</span>
           <span className="h-px w-16 bg-gradient-to-l from-amber to-transparent" />
-          <span className="text-[11px] font-bold tracking-[0.4em] text-muted">{en}</span>
+          <span className="font-mono text-[11px] font-bold tracking-[0.4em] text-muted" dir="ltr">
+            {en}
+          </span>
         </div>
-        <h2 className="mask-line font-display text-5xl leading-[1.15] text-fog sm:text-7xl">
-          <span>{title}</span>
+        <h2 data-title className="font-display text-5xl leading-[1.15] text-fog sm:text-7xl">
+          {title}
         </h2>
       </div>
       <span
@@ -48,190 +39,58 @@ function SectionHead({
   );
 }
 
-/* ================= hero ================= */
+/* ================= chapter (vaalentin style full-screen) ================= */
 
-const WORDS = ["تجربه‌های سه‌بعدی", "انیمیشن‌های اسکرول", "فروشگاه‌های آنلاین", "داشبوردهای زنده"];
-
-function Rotator() {
-  const [i, setI] = useState(0);
-  const [leaving, setLeaving] = useState(false);
-  useEffect(() => {
-    const id = window.setInterval(() => {
-      setLeaving(true);
-      window.setTimeout(() => {
-        setI((v) => (v + 1) % WORDS.length);
-        setLeaving(false);
-      }, 420);
-    }, 2600);
-    return () => window.clearInterval(id);
-  }, []);
-  return (
-    <span className="inline-block overflow-hidden align-bottom">
-      <span
-        className="inline-block text-amber transition-all duration-500 ease-out"
-        style={{
-          transform: leaving ? "translateY(110%)" : "translateY(0)",
-          opacity: leaving ? 0 : 1,
-        }}
-      >
-        {WORDS[i]}
-      </span>
-    </span>
-  );
-}
-
-const CHIPS = ["WebGL", "Three.js", "React", "Node.js", "GLSL", "GSAP"];
-
-function CTAButton({
-  children,
-  primary,
-  onClick,
+export function Chapter({
+  id,
+  num,
+  title,
+  en,
+  l1,
+  l2,
+  tail,
 }: {
-  children: React.ReactNode;
-  primary?: boolean;
-  onClick: () => void;
+  id: string;
+  num: string;
+  title: string;
+  en: string;
+  l1: string;
+  l2: string;
+  tail?: React.ReactNode;
 }) {
-  const mag = useMagnetic<HTMLButtonElement>(0.3);
+  const ref = useReveal<HTMLElement>(0.15);
   return (
-    <button
-      {...mag}
-      onClick={onClick}
-      data-hover
-      className={`magnetic group relative overflow-hidden px-8 py-4 font-bold transition-colors duration-300 ${
-        primary
-          ? "bg-amber text-ink hover:text-ink"
-          : "border border-line text-fog hover:border-teal hover:text-teal"
-      }`}
-    >
-      {primary && (
-        <span className="absolute inset-0 translate-y-full bg-gradient-to-l from-amber to-coral transition-transform duration-400 ease-out group-hover:translate-y-0" />
-      )}
-      <span className="relative z-10 flex items-center gap-2.5">
-        {children}
-        <Sparkles className="h-4 w-4 transition-transform duration-500 group-hover:rotate-90 group-hover:scale-125" />
+    <section ref={ref} id={id} data-chapter className="relative flex min-h-screen items-center justify-center overflow-hidden px-5">
+      <span className="absolute right-8 top-24 hidden font-mono text-[10px] tracking-[0.5em] text-muted md:block" dir="ltr">
+        CHAPTER {num} — {en}
       </span>
-    </button>
-  );
-}
+      <span className="absolute left-10 top-1/3 hidden font-display text-2xl text-teal/40 md:block">+</span>
+      <span className="absolute bottom-28 right-1/4 hidden font-display text-3xl text-amber/40 md:block">+</span>
 
-export function Hero({ onEnergy }: { onEnergy: (v: number) => void }) {
-  const ref = useReveal();
-  const name = useScramble("آرمان راد", 1500);
-  const go = (id: string) => document.getElementById(id)?.scrollIntoView({ behavior: "smooth" });
-
-  return (
-    <section id="hero" data-id="hero" data-accent="#f2a33c" className="relative min-h-screen">
-      <div ref={ref} className="mx-auto grid min-h-screen max-w-7xl items-center gap-10 px-5 pb-28 pt-36 lg:grid-cols-[1.15fr_0.85fr] lg:px-10">
-        <div>
-          <div className="is-in mb-7 flex flex-wrap items-center gap-4" data-reveal>
-            <span className="flex items-center gap-2.5 border border-teal/40 bg-teal/5 px-4 py-2 text-sm font-bold text-teal">
-              <span className="blink h-2 w-2 rounded-full bg-teal" />
-              آماده پروژه‌های جدید
+      <div className="text-center">
+        <p className="mb-6 overflow-hidden">
+          <span data-reveal className="line-mask inline-block">
+            <span className="line-in font-mono text-xs tracking-[0.6em] text-teal" dir="ltr">
+              {en}
             </span>
-            <span className="text-sm text-muted">تهران — همکاری ریموت با تیم‌های سراسر جهان</span>
-          </div>
-
-          <p className="is-in mb-3 text-lg text-muted" data-reveal style={{ ["--d" as string]: "120ms" }}>
-            سلام، من هستم
-          </p>
-
-          <h1 className="font-display text-[4.2rem] leading-[1.02] text-fog sm:text-[7rem] lg:text-[8.5rem]">
-            <span dir="rtl" className="inline-block min-w-[6ch]">
-              {name || " "}
-            </span>
-            <span className="block">
-              <span className="text-amber">.</span>
-            </span>
-          </h1>
-
-          <p className="mt-2 max-w-xl text-xl font-medium text-fog/90 sm:text-2xl" data-reveal style={{ ["--d" as string]: "200ms" }}>
-            توسعه‌دهنده وب سه‌بعدی؛ من <Rotator /> می‌سازم.
-          </p>
-
-          <p className="mt-6 max-w-xl leading-8 text-muted" data-reveal style={{ ["--d" as string]: "280ms" }}>
-            هفت سال است که کد و هنر را ترکیب می‌کنم تا وب‌سایت‌هایی بسازم که فقط دیده
-            نمی‌شوند؛ لمس می‌شوند. با Three.js و WebGL، مرورگر را به یک صحنه سه‌بعدی
-            زنده تبدیل می‌کنم که با هر اسکرول و هر حرکت موس، نفس می‌کشد.
-          </p>
-
-          <div className="mt-9 flex flex-wrap items-center gap-4" data-reveal style={{ ["--d" as string]: "360ms" }}>
-            <CTAButton primary onClick={() => go("work")}>
-              دیدن پروژه‌ها
-            </CTAButton>
-            <CTAButton onClick={() => go("contact")}>شروع همکاری</CTAButton>
-          </div>
-
-          <div className="mt-10 flex flex-wrap gap-2.5" data-reveal style={{ ["--d" as string]: "440ms" }}>
-            {CHIPS.map((c) => (
-              <span
-                key={c}
-                data-hover
-                onMouseEnter={() => onEnergy(1)}
-                onMouseLeave={() => onEnergy(0)}
-                className="group border border-line bg-panel/50 px-3.5 py-1.5 font-mono text-xs tracking-widest text-muted transition-all duration-300 hover:-translate-y-1 hover:border-amber/70 hover:text-amber"
-              >
-                {c}
-              </span>
-            ))}
-          </div>
+          </span>
+        </p>
+        <h2
+          data-title
+          data-drift
+          className="font-display text-[24vw] leading-[0.95] text-fog sm:text-[19vw] lg:text-[15rem]"
+        >
+          {title}
+        </h2>
+        <div data-reveal className="mt-8 space-y-1.5 text-lg text-fog/85 sm:text-2xl">
+          <span className="line-mask block">
+            <span className="line-in block">{l1}</span>
+          </span>
+          <span className="line-mask block">
+            <span className="line-in block text-muted">{l2}</span>
+          </span>
         </div>
-
-        {/* decorative orbital composition */}
-        <div className="relative hidden h-[520px] items-center justify-center lg:flex" aria-hidden>
-          <svg className="spin-slow absolute h-[440px] w-[440px] text-teal/35" viewBox="0 0 200 200" fill="none">
-            <circle cx="100" cy="100" r="96" stroke="currentColor" strokeWidth="0.6" strokeDasharray="3 7" />
-            <circle cx="100" cy="4" r="3.4" fill="#f2a33c" />
-          </svg>
-          <svg className="spin-slower absolute h-[330px] w-[330px] text-amber/30" viewBox="0 0 200 200" fill="none">
-            <circle cx="100" cy="100" r="94" stroke="currentColor" strokeWidth="0.8" strokeDasharray="30 14" />
-            <circle cx="194" cy="100" r="2.6" fill="#2cc9ae" />
-          </svg>
-          <div className="floaty relative">
-            <svg viewBox="0 0 120 120" className="h-40 w-40 drop-shadow-[0_0_36px_rgba(242,163,60,0.35)]">
-              <defs>
-                <linearGradient id="heroGem" x1="0" y1="0" x2="1" y2="1">
-                  <stop offset="0" stopColor="#f2a33c" />
-                  <stop offset="1" stopColor="#ff6f61" />
-                </linearGradient>
-              </defs>
-              <polygon points="60,6 112,36 112,84 60,114 8,84 8,36" fill="none" stroke="url(#heroGem)" strokeWidth="2" />
-              <polygon points="60,24 96,44 96,78 60,98 24,78 24,44" fill="rgba(44,201,174,0.10)" stroke="#2cc9ae" strokeWidth="1" />
-              <polygon points="60,42 80,53 80,71 60,82 40,71 40,53" fill="rgba(242,163,60,0.18)" stroke="#f2a33c" strokeWidth="0.8" />
-            </svg>
-          </div>
-          <span className="absolute right-6 top-10 font-display text-2xl text-teal/50">+</span>
-          <span className="absolute bottom-14 left-4 font-display text-3xl text-amber/50">+</span>
-        </div>
-      </div>
-
-      {/* scroll cue */}
-      <button
-        data-hover
-        onClick={() => go("about")}
-        className="absolute bottom-32 left-1/2 z-10 hidden -translate-x-1/2 flex-col items-center gap-3 text-muted transition-colors hover:text-amber md:flex"
-      >
-        <span className="text-xs font-bold text-inherit">اسکرول کنید؛ سفر شروع می‌شود</span>
-        <span className="block h-14 w-px overflow-hidden bg-line">
-          <span className="scroll-line block h-full w-full bg-gradient-to-b from-amber to-teal" />
-        </span>
-      </button>
-
-      {/* marquee */}
-      <div className="marquee absolute bottom-0 right-0 left-0 overflow-hidden border-y border-line/70 bg-abyss/60 py-4 backdrop-blur-sm">
-        <div className="marquee-track flex w-max items-center gap-10 whitespace-nowrap">
-          {[0, 1].map((dup) => (
-            <div key={dup} className="flex items-center gap-10" aria-hidden={dup === 1}>
-              {["طراحی تعاملی", "WebGL", "Three.js", "شیدرنویسی GLSL", "React", "Node.js", "انیمیشن اسکرول", "تجربه کاربری", "گرافیک بی‌درنگ"].map((w) => (
-                <span key={w} className="flex items-center gap-10 font-display text-2xl text-fog/80">
-                  {w}
-                  <svg viewBox="0 0 20 20" className="h-3.5 w-3.5 text-amber">
-                    <path d="M10 0l2.4 7.6L20 10l-7.6 2.4L10 20l-2.4-7.6L0 10l7.6-2.4z" fill="currentColor" />
-                  </svg>
-                </span>
-              ))}
-            </div>
-          ))}
-        </div>
+        {tail && <div className="mt-10">{tail}</div>}
       </div>
     </section>
   );
@@ -269,9 +128,9 @@ const MILESTONES = [
 export function About() {
   const ref = useReveal();
   return (
-    <section id="about" data-id="about" data-accent="#2cc9ae" className="relative py-28 lg:py-40">
+    <section id="about" className="relative py-28 lg:py-36">
       <div ref={ref} className="mx-auto max-w-7xl px-5 lg:px-10">
-        <SectionHead num="۰۱" title="قصهٔ من" en="ABOUT ME" ghost="STORY" />
+        <SectionHead num="۰۲" title="قصهٔ من" en="STORY" ghost="ORIGIN" />
         <div className="grid gap-14 lg:grid-cols-[1.05fr_0.95fr] lg:gap-20">
           <div>
             <p className="text-lg leading-9 text-fog/90" data-reveal>
@@ -285,20 +144,10 @@ export function About() {
               اتفاق کوچک و لذت‌بخش است. از شیدرهای GLSL تا APIهای مقیاس‌پذیر Node.js، تمام مسیر
               یک محصول دیجیتال را خودم می‌سازم.
             </p>
-            <p className="mt-6 leading-8 text-muted" data-reveal style={{ ["--d" as string]: "220ms" }}>
-              باور من ساده است: تکنولوژی وقتی ماندگار می‌شود که قصه بگوید. هر پروژه برای من یک
-              سفر است — و شما هم‌سفر من.
-            </p>
 
-            {/* timeline */}
-            <div className="mt-12 space-y-0 border-r border-line pr-6">
+            <div className="mt-12 border-r border-line pr-6">
               {MILESTONES.map((m, i) => (
-                <div
-                  key={m.y}
-                  data-reveal
-                  style={{ ["--d" as string]: `${i * 140}ms` }}
-                  className="group relative pb-8 last:pb-0"
-                >
+                <div key={m.y} data-reveal style={{ ["--d" as string]: `${i * 140}ms` }} className="group relative pb-8 last:pb-0">
                   <span className="absolute -right-[29px] top-1.5 h-3 w-3 rotate-45 border-2 border-amber bg-ink transition-all duration-300 group-hover:rotate-[135deg] group-hover:bg-amber" />
                   <div className="flex flex-wrap items-baseline gap-3">
                     <span className="font-display text-2xl text-amber">{m.y}</span>
@@ -317,12 +166,7 @@ export function About() {
               <Stat n={21} label="مشتری و برند راضی" i={2} />
               <Stat n={950} suffix="+" label="فنجان قهوه تا امروز" i={3} />
             </div>
-
-            <div
-              data-reveal
-              style={{ ["--d" as string]: "300ms" }}
-              className="relative mt-6 overflow-hidden border border-line bg-gradient-to-l from-panel/80 to-abyss/60 p-7"
-            >
+            <div data-reveal style={{ ["--d" as string]: "300ms" }} className="relative mt-6 overflow-hidden border border-line bg-gradient-to-l from-panel/80 to-abyss/60 p-7">
               <svg className="spin-slow absolute -left-8 -top-8 h-32 w-32 text-teal/15" viewBox="0 0 100 100" fill="none">
                 <circle cx="50" cy="50" r="46" stroke="currentColor" strokeDasharray="4 6" />
               </svg>
@@ -355,12 +199,12 @@ const TOOLS = ["Blender", "Vite", "Next.js", "Tailwind", "Express", "MongoDB", "
 export function Skills({ onEnergy }: { onEnergy: (v: number) => void }) {
   const ref = useReveal();
   return (
-    <section id="skills" data-id="skills" data-accent="#ff6f61" className="relative py-28 lg:py-40">
+    <section id="skills" className="relative py-28 lg:py-36">
       <div ref={ref} className="mx-auto max-w-7xl px-5 lg:px-10">
-        <SectionHead num="۰۲" title="تخصص‌های من" en="SKILLS" ghost="CRAFT" />
+        <SectionHead num="۰۳" title="کیهانِ مهارت‌ها" en="COSMOS OF SKILLS" ghost="SKILLS" />
         <p className="-mt-8 mb-12 max-w-2xl leading-8 text-muted lg:-mt-12" data-reveal>
-          روی هر ردیف مکث کنید؛ صحنهٔ سه‌بعدی پشت صفحه هم با شما همراه می‌شود. این‌ها ابزارهایی
-          هستند که هر روز با آن‌ها نفس می‌کشم:
+          روی هر ردیف مکث کنید؛ ستاره‌های صحنهٔ سه‌بعدی پشت صفحه هم با شما همراه می‌شوند و Bloom
+          صحنه قوی‌تر می‌شود:
         </p>
         <div className="space-y-3">
           {SKILLS.map((s, i) => (
@@ -387,19 +231,13 @@ export function Skills({ onEnergy }: { onEnergy: (v: number) => void }) {
                 </div>
                 <div className="skill-wrap mt-3">
                   <div className="h-[5px] overflow-hidden bg-line/60">
-                    <div
-                      className={`skill-fill h-full bg-gradient-to-l ${s.c}`}
-                      style={{ width: `${s.pct}%` }}
-                    />
+                    <div className={`skill-fill h-full bg-gradient-to-l ${s.c}`} style={{ width: `${s.pct}%` }} />
                   </div>
                 </div>
               </div>
               <div className="hidden h-[5px] overflow-hidden bg-line/60 md:block">
                 <div className="skill-wrap h-full">
-                  <div
-                    className={`skill-fill h-full bg-gradient-to-l ${s.c}`}
-                    style={{ width: `${s.pct}%` }}
-                  />
+                  <div className={`skill-fill h-full bg-gradient-to-l ${s.c}`} style={{ width: `${s.pct}%` }} />
                 </div>
               </div>
               <span className="font-display text-3xl text-muted transition-all duration-300 group-hover:scale-110 group-hover:text-coral">
@@ -471,9 +309,9 @@ export function Business({ onEnergy }: { onEnergy: (v: number) => void }) {
   const ref = useReveal();
   const [open, setOpen] = useState<number | null>(0);
   return (
-    <section id="business" data-id="business" data-accent="#4fb8ff" className="relative py-28 lg:py-40">
+    <section id="business" className="relative py-28 lg:py-36">
       <div ref={ref} className="mx-auto max-w-7xl px-5 lg:px-10">
-        <SectionHead num="۰۳" title="کسب‌وکار ما" en="BUSINESS" ghost="STUDIO" />
+        <SectionHead num="۰۵" title="استودیو نُوا" en="THE STUDIO" ghost="NOVA" />
         <div className="grid gap-14 lg:grid-cols-[0.9fr_1.1fr] lg:gap-20">
           <div>
             <div data-reveal className="relative overflow-hidden border border-line bg-panel/40 p-8">
@@ -486,14 +324,16 @@ export function Business({ onEnergy }: { onEnergy: (v: number) => void }) {
                   <h3 className="font-display text-4xl text-fog">
                     استودیو <span className="text-sky">نُوا</span>
                   </h3>
-                  <p className="text-xs tracking-[0.3em] text-muted">NOVA DIGITAL STUDIO</p>
+                  <p className="font-mono text-[10px] tracking-[0.3em] text-muted" dir="ltr">
+                    NOVA DIGITAL STUDIO
+                  </p>
                 </div>
               </div>
               <p className="leading-8 text-muted">
-                نُوا یک استودیوی دیجیتال butik است؛ کوچک، چابک و وسواسی. ما برای برندهایی
-                کار می‌کنیم که نمی‌خواهند «یک سایت دیگر» داشته باشند — می‌خواهند{" "}
-                <span className="font-bold text-fog">مقصد</span> باشند. هر پروژه را مثل یک
-                اثر هنری می‌سازیم، با مهندسی یک محصول جدی.
+                نُوا یک استودیوی دیجیتال butik است؛ کوچک، چابک و وسواسی. ما برای برندهایی کار
+                می‌کنیم که نمی‌خواهند «یک سایت دیگر» داشته باشند — می‌خواهند{" "}
+                <span className="font-bold text-fog">مقصد</span> باشند. هر پروژه را مثل یک اثر
+                هنری می‌سازیم، با مهندسی یک محصول جدی.
               </p>
               <div className="mt-7 grid grid-cols-2 gap-px bg-line/70">
                 {[
@@ -528,12 +368,7 @@ export function Business({ onEnergy }: { onEnergy: (v: number) => void }) {
               {SERVICES.map((s, i) => {
                 const isOpen = open === i;
                 return (
-                  <div
-                    key={s.t}
-                    className="border-b border-line"
-                    onMouseEnter={() => onEnergy(isOpen ? 0.6 : 1)}
-                    onMouseLeave={() => onEnergy(0)}
-                  >
+                  <div key={s.t} className="border-b border-line" onMouseEnter={() => onEnergy(isOpen ? 0.5 : 1)} onMouseLeave={() => onEnergy(0)}>
                     <button
                       data-hover
                       onClick={() => setOpen(isOpen ? null : i)}
@@ -574,137 +409,6 @@ export function Business({ onEnergy }: { onEnergy: (v: number) => void }) {
   );
 }
 
-/* ================= projects ================= */
-
-const PROJECTS = [
-  {
-    t: "گالری مجازی «آینه»",
-    d: "نمایشگاه آنلاین آثار هنری معاصر؛ بازدیدکننده در یک صحنهٔ سه‌بعدی قدم می‌زند و آثار را از نزدیک می‌بیند.",
-    tags: ["Three.js", "WebGL", "React"],
-    year: "۱۴۰۴",
-    g: "linear-gradient(135deg,#f2a33c 0%,#ff6f61 60%,#a13a2f 100%)",
-    big: true,
-  },
-  {
-    t: "فروشگاه «رُخ»",
-    d: "فروشگاه مد با اتاق پرو مجازی و نمایش ۳۶۰ درجهٔ محصولات؛ نرخ تبدیل ۲.۴ برابر شد.",
-    tags: ["React", "Node.js", "3D Viewer"],
-    year: "۱۴۰۳",
-    g: "linear-gradient(135deg,#2cc9ae 0%,#4fb8ff 70%,#1c5f8a 100%)",
-  },
-  {
-    t: "داشبورد «تپش»",
-    d: "تحلیل زندهٔ داده برای یک استارتاپ سلامت؛ ۵۰ هزار رویداد در ثانیه، بدون یک فریم لگ.",
-    tags: ["TypeScript", "WebSocket", "D3"],
-    year: "۱۴۰۳",
-    g: "linear-gradient(135deg,#ff6f61 0%,#f2a33c 65%,#8a5a1c 100%)",
-  },
-  {
-    t: "تجربهٔ «سیمرغ»",
-    d: "روایت اسکرول‌محور برای یک برند گردشگری؛ کوه‌ها با اسکرولِ کاربر بالا می‌آیند.",
-    tags: ["GLSL", "GSAP", "Storytelling"],
-    year: "۱۴۰۲",
-    g: "linear-gradient(135deg,#4fb8ff 0%,#2cc9ae 60%,#0f5f52 100%)",
-    big: true,
-  },
-];
-
-function ProjectCard({ p, i }: { p: (typeof PROJECTS)[number]; i: number }) {
-  const tilt = useTilt<HTMLDivElement>(7);
-  return (
-    <div
-      data-reveal="scale"
-      style={{ ["--d" as string]: `${i * 120}ms` }}
-      className={p.big ? "md:col-span-2" : ""}
-    >
-      <div
-        {...tilt}
-        data-cursor="باز کن"
-        className="tilt group relative overflow-hidden border border-line bg-panel/40"
-      >
-        <div
-          className="relative h-60 overflow-hidden sm:h-72"
-          style={{ background: p.g }}
-        >
-          {/* geometric art */}
-          <svg viewBox="0 0 400 240" className="absolute inset-0 h-full w-full opacity-30 transition-transform duration-700 ease-out group-hover:scale-110 group-hover:rotate-2">
-            {i % 2 === 0 ? (
-              <>
-                <circle cx="300" cy="60" r="110" fill="none" stroke="#07101c" strokeWidth="1.4" />
-                <circle cx="300" cy="60" r="70" fill="none" stroke="#07101c" strokeWidth="1" strokeDasharray="6 6" />
-                <polygon points="40,220 150,40 260,220" fill="none" stroke="#07101c" strokeWidth="1.6" />
-              </>
-            ) : (
-              <>
-                <rect x="40" y="40" width="120" height="120" fill="none" stroke="#07101c" strokeWidth="1.4" transform="rotate(18 100 100)" />
-                <rect x="230" y="70" width="90" height="90" fill="none" stroke="#07101c" strokeWidth="1.2" strokeDasharray="5 5" transform="rotate(-12 275 115)" />
-                <line x1="0" y1="200" x2="400" y2="150" stroke="#07101c" strokeWidth="1.2" />
-              </>
-            )}
-          </svg>
-          <span className="absolute -bottom-7 left-3 select-none font-display text-[9rem] leading-none text-ink/20 transition-transform duration-700 group-hover:-translate-y-3">
-            {fa(i + 1).padStart(2, "۰")}
-          </span>
-          <span className="absolute right-4 top-4 border border-ink/30 bg-ink/30 px-3 py-1 font-display text-lg text-fog backdrop-blur-sm">
-            {p.year}
-          </span>
-          {/* glare following cursor */}
-          <div
-            className="pointer-events-none absolute inset-0 opacity-0 transition-opacity duration-500 group-hover:opacity-100"
-            style={{
-              background:
-                "radial-gradient(22rem 22rem at var(--gx,50%) var(--gy,50%), rgba(7,13,22,0.5), transparent 60%)",
-            }}
-          />
-        </div>
-        <div className="flex items-start justify-between gap-4 p-6">
-          <div>
-            <h3 className="font-display text-3xl text-fog transition-colors duration-300 group-hover:text-amber">
-              {p.t}
-            </h3>
-            <p className="mt-2 max-w-lg text-sm leading-7 text-muted">{p.d}</p>
-            <div className="mt-4 flex flex-wrap gap-2">
-              {p.tags.map((t) => (
-                <span key={t} className="border border-line px-2.5 py-1 font-mono text-[11px] text-muted transition-colors duration-300 group-hover:border-amber/50 group-hover:text-amber">
-                  {t}
-                </span>
-              ))}
-            </div>
-          </div>
-          <span className="u-link mt-2 shrink-0 text-sm font-bold text-teal">
-            کیس‌استادی
-          </span>
-        </div>
-      </div>
-    </div>
-  );
-}
-
-export function Work() {
-  const ref = useReveal();
-  return (
-    <section id="work" data-id="work" data-accent="#f2a33c" className="relative py-28 lg:py-40">
-      <div ref={ref} className="mx-auto max-w-7xl px-5 lg:px-10">
-        <SectionHead num="۰۴" title="پروژه‌های برگزیده" en="SELECTED WORK" ghost="WORKS" />
-        <div className="grid gap-6 md:grid-cols-2 lg:gap-8">
-          {PROJECTS.map((p, i) => (
-            <ProjectCard key={p.t} p={p} i={i} />
-          ))}
-        </div>
-        <div data-reveal className="mt-12 text-center">
-          <button
-            data-hover
-            onClick={() => document.getElementById("contact")?.scrollIntoView({ behavior: "smooth" })}
-            className="u-link font-display text-2xl text-muted transition-colors hover:text-amber"
-          >
-            و ده‌ها پروژهٔ دیگر — پروژهٔ بعدی، مال شماست ←
-          </button>
-        </div>
-      </div>
-    </section>
-  );
-}
-
 /* ================= contact ================= */
 
 const SOCIALS = [
@@ -717,24 +421,22 @@ const SOCIALS = [
 
 export function Contact({ onEnergy }: { onEnergy: (v: number) => void }) {
   const ref = useReveal();
+  const mag = useMagnetic<HTMLAnchorElement>(0.25);
   return (
-    <section id="contact" data-id="contact" data-accent="#2cc9ae" className="relative pb-14 pt-28 lg:pt-40">
+    <section id="contact" className="relative pb-14 pt-10 lg:pt-16">
       <div ref={ref} className="mx-auto max-w-7xl px-5 lg:px-10">
-        <SectionHead num="۰۵" title="تماس با من" en="CONTACT" ghost="HELLO" />
-        <div className="relative overflow-hidden border border-line bg-panel/30 px-7 py-16 text-center sm:py-24" data-reveal>
+        <div className="relative overflow-hidden border border-line bg-panel/20 px-7 py-16 text-center backdrop-blur-[2px] sm:py-24" data-reveal>
           <svg className="spin-slower absolute -right-16 -top-16 h-64 w-64 text-amber/10" viewBox="0 0 100 100" fill="none">
             <circle cx="50" cy="50" r="46" stroke="currentColor" strokeWidth="0.8" strokeDasharray="2 6" />
           </svg>
           <svg className="spin-slow absolute -bottom-20 -left-20 h-72 w-72 text-teal/10" viewBox="0 0 100 100" fill="none">
             <circle cx="50" cy="50" r="46" stroke="currentColor" strokeWidth="0.8" strokeDasharray="10 8" />
           </svg>
-          <p className="mb-4 text-sm font-bold text-teal">پروژهٔ بعدی شما</p>
-          <h2 className="mask-line font-display text-4xl leading-[1.25] text-fog sm:text-6xl lg:text-7xl">
-            <span>
-              بیایید چیزی بسازیم
-              <br />
-              که <span className="text-amber">فراموش نمی‌شود</span>
-            </span>
+          <p className="mb-4 font-mono text-xs tracking-[0.5em] text-teal" dir="ltr">
+            INFINITY — فصل آخر
+          </p>
+          <h2 data-title className="font-display text-4xl leading-[1.3] text-fog sm:text-6xl lg:text-7xl">
+            بیایید به بی‌نهایت برسیم
           </h2>
           <p className="mx-auto mt-6 max-w-xl leading-8 text-muted">
             یک ایده، یک طرح نیمه‌تمام، یا فقط یک سوال؟ درِ استودیو همیشه باز است.
@@ -743,9 +445,15 @@ export function Contact({ onEnergy }: { onEnergy: (v: number) => void }) {
           <a
             href="mailto:hello@armanrad.dev"
             data-cursor="سلام!"
+            data-hover
+            ref={mag.ref}
+            onMouseMove={mag.onMove}
             onMouseEnter={() => onEnergy(1)}
-            onMouseLeave={() => onEnergy(0)}
-            className="group mt-10 inline-block"
+            onMouseLeave={() => {
+              mag.onLeave();
+              onEnergy(0);
+            }}
+            className="magnetic group mt-10 inline-block"
           >
             <span dir="ltr" className="block font-display text-3xl text-fog transition-all duration-300 group-hover:tracking-wider group-hover:text-amber sm:text-5xl">
               hello@armanrad.dev
@@ -762,7 +470,7 @@ export function Contact({ onEnergy }: { onEnergy: (v: number) => void }) {
                 data-hover
                 title={s.label}
                 style={{ ["--d" as string]: `${i * 70}ms` }}
-                className="group grid h-13 w-13 place-items-center border border-line p-3.5 text-muted transition-all duration-300 hover:-translate-y-1.5 hover:border-amber hover:text-amber hover:shadow-[0_14px_36px_-12px_rgba(242,163,60,0.5)]"
+                className="group grid place-items-center border border-line p-3.5 text-muted transition-all duration-300 hover:-translate-y-1.5 hover:border-amber hover:text-amber hover:shadow-[0_14px_36px_-12px_rgba(242,163,60,0.5)]"
               >
                 <s.icon className="h-5 w-5 transition-transform duration-300 group-hover:scale-110" />
               </a>
@@ -770,18 +478,17 @@ export function Contact({ onEnergy }: { onEnergy: (v: number) => void }) {
           </div>
         </div>
 
-        {/* footer */}
-        <footer className="mt-16 flex flex-col items-center justify-between gap-6 border-t border-line pt-8 pb-6 text-sm text-muted sm:flex-row">
+        <footer className="mt-16 flex flex-col items-center justify-between gap-6 border-t border-line pt-8 pb-16 text-sm text-muted sm:flex-row">
           <p>
             © ۱۴۰۴ آرمان راد — ساخته‌شده با <span className="text-amber">Three.js</span>،{" "}
-            <span className="text-teal">React</span> و کلی قهوه ☕
+            <span className="text-teal">GSAP</span> و <span className="text-sky">React</span> ☕
           </p>
           <button
             data-hover
             onClick={() => window.scrollTo({ top: 0, behavior: "smooth" })}
             className="group flex items-center gap-2.5 font-bold text-fog transition-colors hover:text-amber"
           >
-            بازگشت به قله
+            بازگشت به افق
             <span className="grid h-10 w-10 place-items-center border border-line transition-all duration-300 group-hover:-translate-y-1 group-hover:border-amber">
               <ArrowUp className="h-4 w-4" />
             </span>

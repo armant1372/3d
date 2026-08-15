@@ -1,104 +1,199 @@
-import { useCallback, useEffect, useRef, useState } from "react";
-import { createExperience, type ExperienceHandle } from "./three/experience";
+import { useEffect, useRef, useState } from "react";
+import gsap from "gsap";
+import { ScrollTrigger } from "gsap/ScrollTrigger";
+import { createCosmos, type CosmosAPI } from "./three/cosmos";
 import {
-  BackdropFX,
-  CustomCursor,
-  Header,
-  Intro,
-  ProgressBar,
-  Rail,
+  Cursor,
+  IntroOverlay,
+  NoiseVignette,
+  ScrollHUD,
+  SideMenu,
+  TopBar,
 } from "./components/Chrome";
-import { About, Business, Contact, Hero, Skills, Work } from "./components/Sections";
+import { About, Business, Chapter, Contact, Skills } from "./components/Sections";
+import { ArcGallery } from "./components/ArcGallery";
+
+gsap.registerPlugin(ScrollTrigger);
 
 export default function App() {
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
-  const expRef = useRef<ExperienceHandle | null>(null);
-  const [active, setActive] = useState("hero");
-  const [introDone, setIntroDone] = useState(false);
+  const apiRef = useRef<CosmosAPI | null>(null);
+  const chaptersRef = useRef<number[]>([]);
+  const [loaded, setLoaded] = useState(false);
+  const [hud, setHud] = useState({ fill: 0, chapter: 0 });
+  const [energy, setEnergy] = useState(0);
 
+  /* ---------- cosmos engine + scroll wiring ---------- */
   useEffect(() => {
-    const canvas = canvasRef.current;
-    if (!canvas) return;
-    const exp = createExperience(canvas);
-    expRef.current = exp;
+    let api: CosmosAPI | null = null;
+    if (canvasRef.current) {
+      try {
+        api = createCosmos(canvasRef.current);
+      } catch (err) {
+        console.warn("WebGL init failed:", err);
+      }
+    }
+    apiRef.current = api;
 
-    let raf = 0;
+    const measure = () => {
+      chaptersRef.current = Array.from(
+        document.querySelectorAll<HTMLElement>("[data-chapter]")
+      ).map((el) => el.offsetTop + el.offsetHeight / 2);
+    };
+
+    let ticking = false;
     const onScroll = () => {
-      if (raf) return;
-      raf = requestAnimationFrame(() => {
-        raf = 0;
-        const max = document.documentElement.scrollHeight - window.innerHeight;
-        exp.setProgress(max > 0 ? window.scrollY / max : 0);
-      });
+      const max = document.documentElement.scrollHeight - window.innerHeight;
+      const p = max > 0 ? Math.min(1, Math.max(0, window.scrollY / max)) : 0;
+      api?.onScroll(p);
+      if (!ticking) {
+        ticking = true;
+        requestAnimationFrame(() => {
+          ticking = false;
+          const mid = window.scrollY + window.innerHeight / 2;
+          let ch = 0;
+          chaptersRef.current.forEach((c, i) => {
+            if (mid >= c) ch = i;
+          });
+          setHud({ fill: p, chapter: ch });
+        });
+      }
     };
-    const onMouse = (e: MouseEvent) => {
-      exp.setMouse(
-        (e.clientX / window.innerWidth) * 2 - 1,
-        -((e.clientY / window.innerHeight) * 2 - 1)
-      );
+
+    const onResize = () => {
+      measure();
+      onScroll();
     };
+
+    measure();
     onScroll();
     window.addEventListener("scroll", onScroll, { passive: true });
-    window.addEventListener("mousemove", onMouse, { passive: true });
-
-    /* section watcher -> active nav + accent light + pulse */
-    const sections = Array.from(
-      document.querySelectorAll<HTMLElement>("section[data-id]")
-    );
-    let lastId = "";
-    const io = new IntersectionObserver(
-      (entries) => {
-        entries.forEach((en) => {
-          if (!en.isIntersecting) return;
-          const el = en.target as HTMLElement;
-          const id = el.dataset.id || "";
-          if (id === lastId) return;
-          lastId = id;
-          setActive(id);
-          exp.setAccent(el.dataset.accent || "#f2a33c");
-          exp.pulse();
-        });
-      },
-      { rootMargin: "-42% 0px -42% 0px", threshold: 0 }
-    );
-    sections.forEach((s) => io.observe(s));
+    window.addEventListener("resize", onResize);
+    window.addEventListener("load", onResize);
 
     return () => {
       window.removeEventListener("scroll", onScroll);
-      window.removeEventListener("mousemove", onMouse);
-      if (raf) cancelAnimationFrame(raf);
-      io.disconnect();
-      exp.dispose();
-      expRef.current = null;
+      window.removeEventListener("resize", onResize);
+      window.removeEventListener("load", onResize);
+      api?.dispose();
+      apiRef.current = null;
     };
   }, []);
 
-  const onEnergy = useCallback((v: number) => {
-    expRef.current?.setEnergy(v);
-  }, []);
-  const onIntroDone = useCallback(() => setIntroDone(true), []);
+  /* ---------- energy -> cosmos ---------- */
+  useEffect(() => {
+    apiRef.current?.setEnergy(energy);
+  }, [energy]);
+
+  /* ---------- lock scroll during intro ---------- */
+  useEffect(() => {
+    document.documentElement.style.overflow = loaded ? "" : "hidden";
+  }, [loaded]);
+
+  /* ---------- GSAP: word-mask titles + drift parallax ---------- */
+  useEffect(() => {
+    if (!loaded) return;
+    const ctx = gsap.context(() => {
+      document.querySelectorAll<HTMLElement>("[data-title]").forEach((el) => {
+        const words = (el.textContent || "").trim().split(/\s+/);
+        el.innerHTML = words
+          .map((w) => `<span class="w-mask"><span class="w-in">${w}</span></span>`)
+          .join(" ");
+        gsap.from(el.querySelectorAll(".w-in"), {
+          yPercent: 130,
+          opacity: 0,
+          duration: 1.2,
+          stagger: 0.09,
+          ease: "power4.out",
+          scrollTrigger: { trigger: el, start: "top 85%" },
+        });
+      });
+      document.querySelectorAll<HTMLElement>("[data-drift]").forEach((el) => {
+        gsap.to(el, {
+          y: -90,
+          ease: "none",
+          scrollTrigger: { trigger: el, start: "top bottom", end: "bottom top", scrub: true },
+        });
+      });
+      ScrollTrigger.refresh();
+    });
+    const onLoad = () => ScrollTrigger.refresh();
+    window.addEventListener("load", onLoad);
+    return () => {
+      window.removeEventListener("load", onLoad);
+      ctx.revert();
+    };
+  }, [loaded]);
 
   return (
-    <div className="noise relative min-h-screen bg-ink font-body text-fog">
-      {/* WebGL journey */}
-      <canvas ref={canvasRef} className="fixed inset-0 z-0" aria-hidden />
-      <BackdropFX />
+    <div className="bg-abyss text-fog">
+      {/* WebGL cosmos backdrop */}
+      <canvas ref={canvasRef} className="fixed inset-0 z-0 h-full w-full" />
+      <NoiseVignette />
+      <Cursor />
 
-      <ProgressBar />
-      <Header active={active} />
-      <Rail active={active} />
+      {!loaded && <IntroOverlay onDone={() => setLoaded(true)} />}
+
+      <TopBar />
+      <SideMenu />
 
       <main className="relative z-10">
-        <Hero onEnergy={onEnergy} />
+        <Chapter
+          id="hero"
+          num="01"
+          title="افق"
+          en="HORIZON"
+          l1="جایی که چشم‌انداز با واقعیت دیدار می‌کند،"
+          l2="آیندهٔ فردا را شکل می‌دهیم."
+          tail={
+            <div
+              data-reveal
+              className="flex flex-wrap items-center justify-center gap-3 text-[11px] font-bold text-muted"
+              style={{ ["--d" as string]: "200ms" }}
+            >
+              <span className="border border-line bg-abyss/50 px-3 py-1.5 backdrop-blur-sm">آرمان راد</span>
+              <span className="text-amber">•</span>
+              <span className="border border-line bg-abyss/50 px-3 py-1.5 backdrop-blur-sm">
+                توسعه‌دهنده وب سه‌بعدی
+              </span>
+              <span className="text-teal">•</span>
+              <span className="border border-line bg-abyss/50 px-3 py-1.5 backdrop-blur-sm">
+                Three.js — Node.js — React
+              </span>
+            </div>
+          }
+        />
+
         <About />
-        <Skills onEnergy={onEnergy} />
-        <Business onEnergy={onEnergy} />
-        <Work />
-        <Contact onEnergy={onEnergy} />
+
+        <Chapter
+          id="cosmos-chapter"
+          num="02"
+          title="کیهان"
+          en="COSMOS"
+          l1="فراسوی مرزهای خیال،"
+          l2="جهانی از امکان‌ها نهفته است."
+        />
+
+        <Skills onEnergy={setEnergy} />
+
+        <ArcGallery />
+
+        <Business onEnergy={setEnergy} />
+
+        <Chapter
+          id="infinity-chapter"
+          num="03"
+          title="بی‌نهایت"
+          en="INFINITY"
+          l1="در فضای میانِ اندیشه و آفرینش،"
+          l2="جوهرهٔ نوآوریِ واقعی را می‌یابیم."
+        />
+
+        <Contact onEnergy={setEnergy} />
       </main>
 
-      <CustomCursor />
-      {!introDone && <Intro onDone={onIntroDone} />}
+      {loaded && <ScrollHUD fill={hud.fill} chapter={hud.chapter} total={3} />}
     </div>
   );
 }
