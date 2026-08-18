@@ -1,5 +1,4 @@
 import { useEffect, useRef, useState } from "react";
-import gsap from "gsap";
 import { fa } from "../hooks";
 
 /* ================= custom cursor ================= */
@@ -73,78 +72,80 @@ export function Cursor() {
 /* ================= intro overlay ================= */
 
 export function IntroOverlay({ onDone }: { onDone: () => void }) {
-  const rootRef = useRef<HTMLDivElement>(null);
-  const pctRef = useRef<HTMLSpanElement>(null);
-  const barRef = useRef<HTMLDivElement>(null);
+  const [pct, setPct] = useState(0);
+  const [leaving, setLeaving] = useState(false);
+  const doneRef = useRef(false);
 
   useEffect(() => {
-    let finished = false;
+    const reduced = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
     const finish = () => {
-      if (finished) return;
-      finished = true;
-      gsap.to(rootRef.current, {
-        yPercent: -100,
-        duration: 0.85,
-        ease: "power4.inOut",
-        onComplete: onDone,
-      });
+      if (doneRef.current) return;
+      doneRef.current = true;
+      if (reduced) {
+        onDone();
+        return;
+      }
+      setLeaving(true);
+      window.setTimeout(onDone, 900);
     };
-    /* fail-safe: whatever happens, the page must load */
-    const failsafe = window.setTimeout(finish, 3600);
-    if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
-      window.clearTimeout(failsafe);
-      onDone();
+    if (reduced) {
+      finish();
       return;
     }
-    const obj = { p: 0 };
-    const tl = gsap.timeline({ onComplete: () => { window.clearTimeout(failsafe); finish(); } });
-    tl.to(obj, {
-      p: 100,
-      duration: 1.8,
-      ease: "power2.inOut",
-      onUpdate: () => {
-        if (pctRef.current) pctRef.current.textContent = fa(Math.round(obj.p));
-        if (barRef.current) barRef.current.style.width = `${obj.p}%`;
-      },
-    })
-      .fromTo(
-        ".intro-word",
-        { yPercent: 130 },
-        { yPercent: 0, duration: 1.1, stagger: 0.14, ease: "power4.out" },
-        0.35
-      )
-      .fromTo(
-        ".intro-meta",
-        { opacity: 0, y: 14 },
-        { opacity: 1, y: 0, duration: 0.7, stagger: 0.1, ease: "power3.out" },
-        0.9
-      );
+    /* fail-safe: whatever happens, the page must open */
+    const failsafe = window.setTimeout(finish, 3600);
+    const start = performance.now();
+    const dur = 1800;
+    let raf = 0;
+    const tick = (now: number) => {
+      const t = Math.min(1, (now - start) / dur);
+      const eased = t < 0.5 ? 2 * t * t : 1 - Math.pow(-2 * t + 2, 2) / 2;
+      setPct(Math.round(eased * 100));
+      if (t < 1) {
+        raf = requestAnimationFrame(tick);
+      } else {
+        window.clearTimeout(failsafe);
+        window.setTimeout(finish, 450);
+      }
+    };
+    raf = requestAnimationFrame(tick);
     return () => {
       window.clearTimeout(failsafe);
-      tl.kill();
+      cancelAnimationFrame(raf);
     };
   }, [onDone]);
 
   return (
-    <div ref={rootRef} className="fixed inset-0 z-[100] grid place-items-center bg-abyss">
+    <div
+      className={`fixed inset-0 z-[100] grid place-items-center bg-abyss transition-transform duration-700 ease-[cubic-bezier(0.76,0,0.24,1)] ${
+        leaving ? "-translate-y-full" : ""
+      }`}
+    >
       <div className="flex w-full max-w-xl flex-col items-center px-6 text-center">
-        <div className="mb-8 overflow-hidden font-display text-8xl leading-none text-fog sm:text-9xl">
-          <span className="intro-word inline-block text-amber">افق</span>
+        <div className="mb-8 overflow-hidden">
+          <span className="intro-rise inline-block font-sans text-6xl font-black leading-none text-fog sm:text-8xl" dir="ltr">
+            ARMAN<span className="text-amber">.</span>
+          </span>
         </div>
         <div className="mb-10 overflow-hidden">
-          <span className="intro-word intro-meta inline-block font-mono text-xs tracking-[0.6em] text-muted" dir="ltr">
-            HORIZON — 2015 / 1404
+          <span
+            className="intro-rise inline-block font-mono text-xs tracking-[0.5em] text-muted"
+            style={{ animationDelay: "180ms" }}
+            dir="ltr"
+          >
+            BIGHT — BRAND · AI · WEBGL
           </span>
         </div>
         <div className="mb-3 h-px w-64 overflow-hidden bg-line">
-          <div ref={barRef} className="h-full w-0 bg-gradient-to-l from-amber via-coral to-teal" />
+          <div
+            className="h-full bg-gradient-to-l from-amber via-coral to-teal transition-[width] duration-150 ease-out"
+            style={{ width: `${pct}%` }}
+          />
         </div>
-        <span ref={pctRef} className="font-display text-3xl text-fog">
-          ۰
-        </span>
+        <span className="font-display text-3xl text-fog">{fa(pct)}</span>
       </div>
       <div className="absolute bottom-8 left-1/2 -translate-x-1/2 overflow-hidden">
-        <span className="intro-meta intro-word inline-block text-xs text-muted">
+        <span className="intro-rise inline-block text-xs text-muted" style={{ animationDelay: "300ms" }}>
           در حال آماده‌سازی صحنه سه‌بعدی…
         </span>
       </div>

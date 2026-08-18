@@ -1,6 +1,14 @@
 import { Component, useEffect, useRef, useState, type ReactNode } from "react";
-import gsap from "gsap";
-import { ScrollTrigger } from "gsap/ScrollTrigger";
+import type { CosmosAPI } from "./three/cosmos";
+import {
+  Cursor,
+  IntroOverlay,
+  NoiseVignette,
+  ScrollHUD,
+  SideMenu,
+  TopBar,
+} from "./components/Chrome";
+import { About, Business, Chapter, Contact, HeroSection, Projects, Skills } from "./components/Sections";
 
 /* If a subtree crashes, show a calm fallback instead of a blank page */
 class SafeSection extends Component<{ children: ReactNode; label: string }, { failed: boolean }> {
@@ -22,38 +30,32 @@ class SafeSection extends Component<{ children: ReactNode; label: string }, { fa
     return this.props.children;
   }
 }
-import { createCosmos, type CosmosAPI } from "./three/cosmos";
-import {
-  Cursor,
-  IntroOverlay,
-  NoiseVignette,
-  ScrollHUD,
-  SideMenu,
-  TopBar,
-} from "./components/Chrome";
-import { About, Business, Chapter, Contact, HeroSection, Projects, Skills } from "./components/Sections";
-
-gsap.registerPlugin(ScrollTrigger);
 
 export default function App() {
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
   const apiRef = useRef<CosmosAPI | null>(null);
+  const lastProgress = useRef(0);
   const chaptersRef = useRef<number[]>([]);
   const [loaded, setLoaded] = useState(false);
   const [hud, setHud] = useState({ fill: 0, chapter: 0 });
   const [energy, setEnergy] = useState(0);
 
-  /* ---------- cosmos engine + scroll wiring ---------- */
+  /* ---------- cosmos engine (lazy: site mounts even if WebGL fails) ---------- */
   useEffect(() => {
-    let api: CosmosAPI | null = null;
-    if (canvasRef.current) {
-      try {
-        api = createCosmos(canvasRef.current);
-      } catch (err) {
-        console.warn("WebGL init failed:", err);
-      }
-    }
-    apiRef.current = api;
+    let disposed = false;
+    import("./three/cosmos")
+      .then((m) => {
+        if (disposed || !canvasRef.current) return;
+        try {
+          const api = m.createCosmos(canvasRef.current);
+          apiRef.current = api;
+          api.onScroll(lastProgress.current);
+          api.setEnergy(0);
+        } catch (err) {
+          console.warn("WebGL init failed:", err);
+        }
+      })
+      .catch((err) => console.warn("cosmos chunk unavailable:", err));
 
     const measure = () => {
       chaptersRef.current = Array.from(
@@ -65,7 +67,8 @@ export default function App() {
     const onScroll = () => {
       const max = document.documentElement.scrollHeight - window.innerHeight;
       const p = max > 0 ? Math.min(1, Math.max(0, window.scrollY / max)) : 0;
-      api?.onScroll(p);
+      lastProgress.current = p;
+      apiRef.current?.onScroll(p);
       if (!ticking) {
         ticking = true;
         requestAnimationFrame(() => {
@@ -92,10 +95,11 @@ export default function App() {
     window.addEventListener("load", onResize);
 
     return () => {
+      disposed = true;
       window.removeEventListener("scroll", onScroll);
       window.removeEventListener("resize", onResize);
       window.removeEventListener("load", onResize);
-      api?.dispose();
+      apiRef.current?.dispose();
       apiRef.current = null;
     };
   }, []);
@@ -105,55 +109,69 @@ export default function App() {
     apiRef.current?.setEnergy(energy);
   }, [energy]);
 
-  /* ---------- lock scroll during intro (with hard fail-safe) ---------- */
+  /* ---------- intro lock + fail-safe ---------- */
   useEffect(() => {
     document.documentElement.style.overflow = loaded ? "" : "hidden";
   }, [loaded]);
 
   useEffect(() => {
     if (loaded) return;
-    const t = window.setTimeout(() => setLoaded(true), 4500);
+    const t = window.setTimeout(() => setLoaded(true), 5000);
     return () => window.clearTimeout(t);
   }, [loaded]);
 
-  /* ---------- GSAP: word-mask titles + drift parallax ---------- */
+  /* ---------- GSAP (lazy): word-mask titles + drift parallax ---------- */
   useEffect(() => {
     if (!loaded) return;
-    const ctx = gsap.context(() => {
-      document.querySelectorAll<HTMLElement>("[data-title]").forEach((el) => {
-        const words = (el.textContent || "").trim().split(/\s+/);
-        el.innerHTML = words
-          .map((w) => `<span class="w-mask"><span class="w-in">${w}</span></span>`)
-          .join(" ");
-        gsap.from(el.querySelectorAll(".w-in"), {
-          yPercent: 130,
-          opacity: 0,
-          duration: 1.2,
-          stagger: 0.09,
-          ease: "power4.out",
-          scrollTrigger: { trigger: el, start: "top 85%" },
+    let cancel = false;
+    let ctx: { revert: () => void } | null = null;
+    let onLoad: (() => void) | null = null;
+
+    import("gsap")
+      .then(async (g) => {
+        const st = await import("gsap/ScrollTrigger");
+        if (cancel) return;
+        const gsap = g.default ?? (g as unknown as typeof g.gsap);
+        gsap.registerPlugin(st.ScrollTrigger);
+        ctx = gsap.context(() => {
+          document.querySelectorAll<HTMLElement>("[data-title]").forEach((el) => {
+            const words = (el.textContent || "").trim().split(/\s+/);
+            el.innerHTML = words
+              .map((w) => `<span class="w-mask"><span class="w-in">${w}</span></span>`)
+              .join(" ");
+            gsap.from(el.querySelectorAll(".w-in"), {
+              yPercent: 130,
+              opacity: 0,
+              duration: 1.2,
+              stagger: 0.09,
+              ease: "power4.out",
+              scrollTrigger: { trigger: el, start: "top 85%" },
+            });
+          });
+          document.querySelectorAll<HTMLElement>("[data-drift]").forEach((el) => {
+            gsap.to(el, {
+              y: -90,
+              ease: "none",
+              scrollTrigger: { trigger: el, start: "top bottom", end: "bottom top", scrub: true },
+            });
+          });
+          st.ScrollTrigger.refresh();
         });
-      });
-      document.querySelectorAll<HTMLElement>("[data-drift]").forEach((el) => {
-        gsap.to(el, {
-          y: -90,
-          ease: "none",
-          scrollTrigger: { trigger: el, start: "top bottom", end: "bottom top", scrub: true },
-        });
-      });
-      ScrollTrigger.refresh();
-    });
-    const onLoad = () => ScrollTrigger.refresh();
-    window.addEventListener("load", onLoad);
+        onLoad = () => st.ScrollTrigger.refresh();
+        window.addEventListener("load", onLoad);
+      })
+      .catch((err) => console.warn("gsap unavailable:", err));
+
     return () => {
-      window.removeEventListener("load", onLoad);
-      ctx.revert();
+      cancel = true;
+      if (onLoad) window.removeEventListener("load", onLoad);
+      ctx?.revert();
     };
   }, [loaded]);
 
   return (
     <div className="bg-abyss text-fog">
-      {/* WebGL cosmos backdrop */}
+      {/* WebGL cosmos backdrop (lazy-loaded) */}
       <canvas ref={canvasRef} className="fixed inset-0 z-0 h-full w-full" />
       <NoiseVignette />
       <Cursor />

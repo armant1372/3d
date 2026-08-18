@@ -19,7 +19,7 @@ class Boot extends React.Component<{ children: React.ReactNode }, { err: boolean
           dir="rtl"
           style={{
             minHeight: "100vh",
-            background: "#070d16",
+            background: "#05070d",
             color: "#e9eef7",
             display: "grid",
             placeItems: "center",
@@ -29,8 +29,8 @@ class Boot extends React.Component<{ children: React.ReactNode }, { err: boolean
           }}
         >
           <div>
-            <h1 style={{ fontSize: "2.2rem", marginBottom: "1rem" }}>اتصال به کهکشان قطع شد!</h1>
-            <p style={{ color: "#8ea3bd", marginBottom: "1.5rem" }}>
+            <h1 style={{ fontSize: "2rem", marginBottom: "1rem" }}>اتصال به کهکشان قطع شد!</h1>
+            <p style={{ color: "#8ea3bd", marginBottom: "1.5rem", lineHeight: 2 }}>
               یک خطای غیرمنتظره رخ داد. لطفاً صفحه را رفرش کنید.
             </p>
             <button
@@ -40,12 +40,13 @@ class Boot extends React.Component<{ children: React.ReactNode }, { err: boolean
                 background: "#f2a33c",
                 color: "#070d16",
                 border: "none",
+                borderRadius: "8px",
+                fontFamily: "inherit",
                 fontWeight: 700,
                 cursor: "pointer",
-                fontFamily: "inherit",
               }}
             >
-              رفرش صفحه
+              تلاش دوباره
             </button>
           </div>
         </div>
@@ -55,8 +56,14 @@ class Boot extends React.Component<{ children: React.ReactNode }, { err: boolean
   }
 }
 
-ReactDOM.createRoot(document.getElementById("root")!).render(
-  <Boot>
-    <App />
-  </Boot>
-);
+try {
+  ReactDOM.createRoot(document.getElementById("root")!).render(
+    <Boot>
+      <App />
+    </Boot>
+  );
+  (window as unknown as { __APP_MOUNTED__: boolean }).__APP_MOUNTED__ = true;
+} catch (err) {
+  const w = window as unknown as { __bootFail?: (m: string) => void };
+  w.__bootFail?.("خطا در رندر اولیه: " + String(err));
+}

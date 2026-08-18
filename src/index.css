@@ -122,6 +122,21 @@ body {
   opacity: 1;
 }
 
+/* ============ intro entrance ============ */
+@keyframes intro-rise {
+  from {
+    transform: translateY(120%);
+    opacity: 0;
+  }
+  to {
+    transform: none;
+    opacity: 1;
+  }
+}
+.intro-rise {
+  animation: intro-rise 1s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
 /* ============ hero name entrance ============ */
 @keyframes hero-rise {
   from {

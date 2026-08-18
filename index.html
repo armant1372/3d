@@ -3,7 +3,10 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <meta name="description" content="Arman Teimoori — CEO, Brand Strategist & Creative Technologist. Founder of Bight Branding Agency. Brand Identity, AI, WebGL & Interactive Experiences." />
+    <meta
+      name="description"
+      content="Arman Teimoori — CEO, Brand Strategist & Creative Technologist. Founder of Bight Branding Agency. Brand Identity, AI, WebGL & Interactive Experiences."
+    />
     <title>Arman Teimoori — CEO · Brand Strategist · Creative Technologist</title>
     <link
       rel="icon"
@@ -22,20 +25,59 @@
         inset: 0;
         display: grid;
         place-items: center;
-        font-family: Tahoma, sans-serif;
-        color: #8ea3bd;
-        font-size: 14px;
-        letter-spacing: 0.05em;
+        font-family: Tahoma, "Segoe UI", sans-serif;
         z-index: 5;
       }
-      #boot .ring {
-        width: 44px;
-        height: 44px;
+      .boot-card {
+        text-align: center;
+        max-width: 440px;
+        padding: 0 24px;
+      }
+      .boot-ring {
+        width: 46px;
+        height: 46px;
         border-radius: 50%;
         border: 2px solid #1d2a42;
         border-top-color: #f2a33c;
         animation: bootspin 0.9s linear infinite;
-        margin: 0 auto 16px;
+        margin: 0 auto 18px;
+      }
+      .boot-name {
+        font-size: 15px;
+        font-weight: 800;
+        letter-spacing: 0.35em;
+        color: #e9eef7;
+        margin-bottom: 10px;
+        direction: ltr;
+      }
+      .boot-status {
+        color: #8ea3bd;
+        font-size: 13px;
+        line-height: 1.9;
+      }
+      .boot-detail {
+        display: none;
+        margin-top: 12px;
+        padding: 10px 14px;
+        background: #0c1424;
+        border: 1px solid #1d2a42;
+        border-radius: 8px;
+        color: #f2a33c;
+        font-size: 12px;
+        line-height: 1.8;
+      }
+      .boot-btn {
+        display: none;
+        margin-top: 18px;
+        padding: 11px 30px;
+        background: #f2a33c;
+        color: #070d16;
+        border: none;
+        border-radius: 8px;
+        font-family: inherit;
+        font-size: 14px;
+        font-weight: 700;
+        cursor: pointer;
       }
       @keyframes bootspin {
         to {
@@ -47,28 +89,61 @@
   <body>
     <div id="root">
       <div id="boot">
-        <div style="text-align: center">
-          <div class="ring"></div>
-          <div>در حال آماده‌سازی صحنهٔ سه‌بعدی…</div>
+        <div class="boot-card">
+          <div class="boot-ring"></div>
+          <div class="boot-name">ARMAN TEIMOORI</div>
+          <div class="boot-status" id="boot-status">در حال آماده‌سازی صحنهٔ سه‌بعدی…</div>
+          <div class="boot-detail" id="boot-detail"></div>
+          <button class="boot-btn" id="boot-retry" onclick="location.reload()">تلاش دوباره</button>
         </div>
       </div>
     </div>
+    <noscript>
+      <div style="position: fixed; inset: 0; display: grid; place-items: center; color: #8ea3bd; font-family: Tahoma">
+        برای نمایش این سایت، جاوااسکریپت را فعال کنید.
+      </div>
+    </noscript>
     <script>
-      /* surface fatal errors on the page itself so nothing fails silently */
-      window.addEventListener("error", function (e) {
-        var b = document.getElementById("boot");
-        if (b) {
-          b.innerHTML =
-            '<div style="text-align:center;max-width:420px;padding:0 20px">' +
-            '<div style="font-size:20px;color:#f2a33c;margin-bottom:10px">خطا در بارگذاری</div>' +
-            '<div style="direction:ltr;font-size:11px;opacity:.7;word-break:break-word">' +
-            (e.message || "unknown error") +
-            "</div>" +
-            '<button onclick="location.reload()" style="margin-top:16px;padding:10px 26px;background:#f2a33c;color:#070d16;border:none;border-radius:6px;font-family:inherit;cursor:pointer">تلاش دوباره</button>' +
-            "</div>";
-        }
-      });
+      (function () {
+        var status = document.getElementById("boot-status");
+        var detail = document.getElementById("boot-detail");
+        var retry = document.getElementById("boot-retry");
+        window.__bootFail = function (msg) {
+          if (window.__APP_MOUNTED__) return;
+          if (status) status.textContent = "مشکل در بارگذاری سایت";
+          if (detail) {
+            detail.style.display = "block";
+            detail.textContent = msg;
+          }
+          if (retry) retry.style.display = "inline-block";
+        };
+        window.addEventListener("error", function (e) {
+          window.__bootFail("خطای جاوااسکریپت: " + (e.message || "نامشخص"));
+        });
+        window.addEventListener("unhandledrejection", function (e) {
+          var m = e.reason && e.reason.message ? e.reason.message : String(e.reason);
+          window.__bootFail("خطای غیرمنتظره: " + m);
+        });
+        /* heartbeat — proves this page can run JS at all */
+        setTimeout(function () {
+          if (!window.__APP_MOUNTED__ && status && status.textContent.indexOf("مشکل") === -1) {
+            status.textContent = "در حال دریافت برنامه… اگر بیشتر از چند ثانیه ماند، صفحه را رفرش کنید";
+          }
+        }, 4000);
+        /* hard timeout */
+        setTimeout(function () {
+          if (!window.__APP_MOUNTED__) {
+            window.__bootFail(
+              "برنامه در زمان مقرر اجرا نشد. لطفاً یک‌بار صفحه را با Ctrl+Shift+R (رفرش کامل) دوباره بارگذاری کنید."
+            );
+          }
+        }, 10000);
+      })();
     </script>
-    <script type="module" src="/src/main.tsx"></script>
+    <script
+      type="module"
+      src="/src/main.tsx"
+      onerror="window.__bootFail && window.__bootFail('فایل اصلی برنامه از سرور دریافت نشد (خطای شبکه یا ۴۰۴). لطفاً صفحه را رفرش کنید.')"
+    ></script>
   </body>
 </html>
