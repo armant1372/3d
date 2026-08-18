@@ -122,6 +122,21 @@ body {
   opacity: 1;
 }
 
+/* ============ hero name entrance ============ */
+@keyframes hero-rise {
+  from {
+    opacity: 0;
+    transform: translateY(70px) rotateX(-14deg);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+.hero-rise {
+  animation: hero-rise 1.1s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
 /* ============ word-mask titles (gsap) ============ */
 .w-mask {
   display: inline-block;

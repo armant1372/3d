@@ -155,12 +155,12 @@ export function IntroOverlay({ onDone }: { onDone: () => void }) {
 /* ================= side menu + overlay nav ================= */
 
 const NAV = [
-  { id: "hero", label: "افق", en: "HORIZON", num: "۰۱" },
-  { id: "about", label: "قصهٔ من", en: "STORY", num: "۰۲" },
-  { id: "skills", label: "کیهانِ مهارت‌ها", en: "COSMOS", num: "۰۳" },
-  { id: "works", label: "پروژه‌ها", en: "GALAXY", num: "۰۴" },
-  { id: "business", label: "استودیو نُوا", en: "STUDIO", num: "۰۵" },
-  { id: "contact", label: "بی‌نهایت", en: "INFINITY", num: "۰۶" },
+  { id: "hero", label: "خانه", en: "HOME", num: "۰۱" },
+  { id: "about", label: "دربارهٔ من", en: "ABOUT", num: "۰۲" },
+  { id: "skills", label: "مهارت‌ها", en: "SKILLS", num: "۰۳" },
+  { id: "works", label: "پروژه‌ها", en: "PROJECTS", num: "۰۴" },
+  { id: "business", label: "آژانس Bight", en: "AGENCY", num: "۰۵" },
+  { id: "contact", label: "تماس", en: "CONTACT", num: "۰۶" },
 ];
 
 export function SideMenu() {
@@ -247,15 +247,14 @@ export function TopBar() {
   return (
     <div className="fixed right-5 top-5 z-[80] flex items-center gap-4 sm:right-7 sm:top-7">
       <div className="text-left sm:text-right">
-        <a href="#hero" data-hover className="block font-display text-2xl leading-none text-fog transition-colors hover:text-amber">
-          آرمان راد
+        <a href="#hero" data-hover className="block font-sans text-xl font-black leading-none text-fog transition-colors hover:text-amber" dir="ltr">
+          Arman <span className="text-amber">Teimoori</span>
         </a>
-        <span className="mt-1 hidden text-[11px] text-muted sm:block">توسعه‌دهنده تجربه‌های سه‌بعدی وب</span>
+        <span className="mt-1 hidden text-[11px] text-muted sm:block">CEO · Brand Strategist · Creative Technologist</span>
       </div>
-      <span className="flex items-center gap-2 border border-teal/40 bg-abyss/50 px-3 py-2 text-[11px] font-bold text-teal backdrop-blur-md">
-        <span className="blink h-1.5 w-1.5 rounded-full bg-teal" />
-        آنلاین
-      </span>
+      <div className="grid h-11 w-11 shrink-0 place-items-center rounded-full border border-amber/60 bg-panel/70 font-display text-xl text-amber backdrop-blur-md">
+        A
+      </div>
     </div>
   );
 }

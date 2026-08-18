@@ -31,8 +31,7 @@ import {
   SideMenu,
   TopBar,
 } from "./components/Chrome";
-import { About, Business, Chapter, Contact, Skills } from "./components/Sections";
-import { ArcGallery } from "./components/ArcGallery";
+import { About, Business, Chapter, Contact, HeroSection, Projects, Skills } from "./components/Sections";
 
 gsap.registerPlugin(ScrollTrigger);
 
@@ -165,31 +164,7 @@ export default function App() {
       <SideMenu />
 
       <main className="relative z-10">
-        <Chapter
-          id="hero"
-          num="01"
-          title="افق"
-          en="HORIZON"
-          l1="جایی که چشم‌انداز با واقعیت دیدار می‌کند،"
-          l2="آیندهٔ فردا را شکل می‌دهیم."
-          tail={
-            <div
-              data-reveal
-              className="flex flex-wrap items-center justify-center gap-3 text-[11px] font-bold text-muted"
-              style={{ ["--d" as string]: "200ms" }}
-            >
-              <span className="border border-line bg-abyss/50 px-3 py-1.5 backdrop-blur-sm">آرمان راد</span>
-              <span className="text-amber">•</span>
-              <span className="border border-line bg-abyss/50 px-3 py-1.5 backdrop-blur-sm">
-                توسعه‌دهنده وب سه‌بعدی
-              </span>
-              <span className="text-teal">•</span>
-              <span className="border border-line bg-abyss/50 px-3 py-1.5 backdrop-blur-sm">
-                Three.js — Node.js — React
-              </span>
-            </div>
-          }
-        />
+        <HeroSection />
 
         <About />
 
@@ -204,8 +179,8 @@ export default function App() {
 
         <Skills onEnergy={setEnergy} />
 
-        <SafeSection label="کهکشانِ پروژه‌ها">
-          <ArcGallery />
+        <SafeSection label="پروژه‌ها">
+          <Projects />
         </SafeSection>
 
         <Business onEnergy={setEnergy} />
