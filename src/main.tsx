@@ -56,13 +56,17 @@ class Boot extends React.Component<{ children: React.ReactNode }, { err: boolean
   }
 }
 
+/* The bundle executed — stop the watchdog timers */
+(window as unknown as { __APP_MOUNTED__: boolean }).__APP_MOUNTED__ = true;
+
 try {
   ReactDOM.createRoot(document.getElementById("root")!).render(
     <Boot>
       <App />
     </Boot>
   );
-  (window as unknown as { __APP_MOUNTED__: boolean }).__APP_MOUNTED__ = true;
+  /* render committed — the loader can go */
+  document.getElementById("boot")?.remove();
 } catch (err) {
   const w = window as unknown as { __bootFail?: (m: string) => void };
   w.__bootFail?.("خطا در رندر اولیه: " + String(err));
