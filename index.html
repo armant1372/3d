@@ -30,17 +30,17 @@
       }
       .boot-card {
         text-align: center;
-        max-width: 440px;
+        max-width: 460px;
         padding: 0 24px;
       }
       .boot-ring {
         width: 46px;
         height: 46px;
         border-radius: 50%;
-        border: 2px solid #1d2a42;
+        border: 2px solid #1c2a44;
         border-top-color: #f2a33c;
         animation: bootspin 0.9s linear infinite;
-        margin: 0 auto 18px;
+        margin: 0 auto 20px;
       }
       .boot-name {
         font-size: 15px;
@@ -57,10 +57,10 @@
       }
       .boot-detail {
         display: none;
-        margin-top: 12px;
+        margin-top: 14px;
         padding: 10px 14px;
-        background: #0c1424;
-        border: 1px solid #1d2a42;
+        background: #0b1322;
+        border: 1px solid #1c2a44;
         border-radius: 8px;
         color: #f2a33c;
         font-size: 12px;
@@ -124,26 +124,18 @@
           var m = e.reason && e.reason.message ? e.reason.message : String(e.reason);
           window.__bootFail("خطای غیرمنتظره: " + m);
         });
-        /* heartbeat — proves this page can run JS at all */
         setTimeout(function () {
           if (!window.__APP_MOUNTED__ && status && status.textContent.indexOf("مشکل") === -1) {
-            status.textContent = "در حال دریافت برنامه… اگر بیشتر از چند ثانیه ماند، صفحه را رفرش کنید";
+            status.textContent = "در حال دریافت برنامه… اگر بیش از چند ثانیه ماند، صفحه را رفرش کنید";
           }
         }, 4000);
-        /* hard timeout */
         setTimeout(function () {
           if (!window.__APP_MOUNTED__) {
-            window.__bootFail(
-              "برنامه در زمان مقرر اجرا نشد. لطفاً یک‌بار صفحه را با Ctrl+Shift+R (رفرش کامل) دوباره بارگذاری کنید."
-            );
+            window.__bootFail("برنامه در زمان مقرر اجرا نشد. لطفاً صفحه را با Ctrl+Shift+R دوباره بارگذاری کنید.");
           }
-        }, 10000);
+        }, 12000);
       })();
     </script>
-    <script
-      type="module"
-      src="/src/main.tsx"
-      onerror="window.__bootFail && window.__bootFail('فایل اصلی برنامه از سرور دریافت نشد (خطای شبکه یا ۴۰۴). لطفاً صفحه را رفرش کنید.')"
-    ></script>
+    <script type="module" src="/src/main.tsx"></script>
   </body>
 </html>

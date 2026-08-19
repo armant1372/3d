@@ -6,7 +6,7 @@ export function fa(n: number | string): string {
 }
 
 /** adds .is-in when the element scrolls into view (once) */
-export function useReveal<T extends HTMLElement = HTMLDivElement>(threshold = 0.18) {
+export function useReveal<T extends HTMLElement = HTMLDivElement>(threshold = 0.15) {
   const ref = useRef<T | null>(null);
   useEffect(() => {
     const el = ref.current;
@@ -20,10 +20,10 @@ export function useReveal<T extends HTMLElement = HTMLDivElement>(threshold = 0.
           }
         });
       },
-      { threshold, rootMargin: "0px 0px -8% 0px" }
+      { threshold, rootMargin: "0px 0px -6% 0px" }
     );
     io.observe(el);
-    el.querySelectorAll("[data-reveal], .mask-line, .skill-wrap").forEach((c) => io.observe(c));
+    el.querySelectorAll("[data-reveal], .skill-wrap").forEach((c) => io.observe(c));
     return () => io.disconnect();
   }, [threshold]);
   return ref;
@@ -61,43 +61,7 @@ export function useCounter(target: number, duration = 1600) {
   return { ref, val };
 }
 
-const GLYPHS = "ابپتثجچحخدرسشصطعفقکگلمنوهی✳◆";
-
-/** scramble-decode text effect */
-export function useScramble(text: string, startDelay = 0) {
-  const [out, setOut] = useState("");
-  useEffect(() => {
-    let interval = 0;
-    const timeout = window.setTimeout(() => {
-      let frame = 0;
-      const total = 34;
-      interval = window.setInterval(() => {
-        frame++;
-        const revealed = Math.floor((frame / total) * text.length);
-        if (frame >= total) {
-          setOut(text);
-          window.clearInterval(interval);
-          return;
-        }
-        let s = text.slice(0, revealed);
-        for (let i = revealed; i < text.length; i++) {
-          s +=
-            text[i] === " "
-              ? " "
-              : GLYPHS[Math.floor(Math.random() * GLYPHS.length)];
-        }
-        setOut(s);
-      }, 42);
-    }, startDelay);
-    return () => {
-      window.clearTimeout(timeout);
-      window.clearInterval(interval);
-    };
-  }, [text, startDelay]);
-  return out;
-}
-
-/** magnetic hover for buttons — returns handlers + style */
+/** magnetic hover — element leans toward the pointer */
 export function useMagnetic<T extends HTMLElement = HTMLDivElement>(strength = 0.35) {
   const ref = useRef<T | null>(null);
   const onMove = (e: React.MouseEvent) => {
@@ -115,22 +79,57 @@ export function useMagnetic<T extends HTMLElement = HTMLDivElement>(strength = 0
   return { ref, onMove, onLeave };
 }
 
-/** 3D tilt for cards */
+/** 3D tilt for cards + glare position vars */
 export function useTilt<T extends HTMLElement = HTMLDivElement>(max = 9) {
   const ref = useRef<T | null>(null);
   const onMove = (e: React.MouseEvent) => {
     const el = ref.current;
     if (!el) return;
     const r = el.getBoundingClientRect();
-    const px = (e.clientX - r.left) / r.width - 0.5;
-    const py = (e.clientY - r.top) / r.height - 0.5;
-    el.style.transform = `perspective(900px) rotateY(${px * -max}deg) rotateX(${py * max}deg) translateY(-6px)`;
-    el.style.setProperty("--gx", `${(px + 0.5) * 100}%`);
-    el.style.setProperty("--gy", `${(py + 0.5) * 100}%`);
+    const px = ((e.clientX - r.left) / r.width) * 100;
+    const py = ((e.clientY - r.top) / r.height) * 100;
+    const rx = ((py - 50) / 50) * -max;
+    const ry = ((px - 50) / 50) * max;
+    el.style.transform = `perspective(1000px) rotateX(${rx}deg) rotateY(${ry}deg) translateY(-6px)`;
+    el.style.setProperty("--gx", `${px}%`);
+    el.style.setProperty("--gy", `${py}%`);
   };
   const onLeave = () => {
     const el = ref.current;
-    if (el) el.style.transform = "perspective(900px) rotateY(0deg) rotateX(0deg) translateY(0)";
+    if (el) el.style.transform = "";
   };
   return { ref, onMove, onLeave };
+}
+
+const GLYPHS = "ابپتثجچحخدرسشصطعفقکگلمنوهی★◆";
+
+/** scramble-decode text effect (Persian glyphs) */
+export function useScramble(text: string, startDelay = 0) {
+  const [out, setOut] = useState("");
+  useEffect(() => {
+    let interval = 0;
+    const timeout = window.setTimeout(() => {
+      let frame = 0;
+      const total = 30;
+      interval = window.setInterval(() => {
+        frame++;
+        if (frame >= total) {
+          setOut(text);
+          window.clearInterval(interval);
+          return;
+        }
+        const revealed = Math.floor((frame / total) * text.length);
+        let s = text.slice(0, revealed);
+        for (let i = revealed; i < text.length; i++) {
+          s += text[i] === " " ? " " : GLYPHS[Math.floor(Math.random() * GLYPHS.length)];
+        }
+        setOut(s);
+      }, 42);
+    }, startDelay);
+    return () => {
+      window.clearTimeout(timeout);
+      window.clearInterval(interval);
+    };
+  }, [text, startDelay]);
+  return out;
 }

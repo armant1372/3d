@@ -1,21 +1,23 @@
-@import "./fonts.css";
 @import "tailwindcss";
 
 @theme {
-  --font-display: "Lalezar", "Vazirmatn", serif;
-  --font-sans: "Vazirmatn", ui-sans-serif, system-ui, sans-serif;
-  --font-mono: "Courier New", ui-monospace, monospace;
+  --font-display: "Lalezar", "Vazirmatn", Tahoma, serif;
+  --font-sans: "Vazirmatn", Tahoma, ui-sans-serif, system-ui, sans-serif;
+  --font-mono: ui-monospace, "Courier New", monospace;
 
   --color-ink: #070d16;
   --color-abyss: #05070d;
-  --color-panel: #0c1424;
+  --color-panel: #0b1322;
+  --color-card: #0a1120;
   --color-fog: #e9eef7;
   --color-muted: #8ea3bd;
-  --color-line: #1d2a42;
+  --color-line: #1c2a44;
   --color-amber: #f2a33c;
   --color-coral: #ff6f61;
   --color-teal: #2cc9ae;
   --color-sky: #4fb8ff;
+  --color-mint: #7bd88f;
+  --color-gold: #e8c15a;
 }
 
 html {
@@ -83,7 +85,6 @@ body {
   height: 40px;
   border: 1px solid rgba(242, 163, 60, 0.65);
   border-radius: 999px;
-  display: none;
   align-items: center;
   justify-content: center;
   transition: width 0.25s, height 0.25s, border-color 0.25s, background-color 0.25s;
@@ -114,21 +115,6 @@ body {
 }
 .cursor-ring.cursor-label .cursor-label-text {
   opacity: 1;
-}
-
-/* ============ intro entrance ============ */
-@keyframes intro-rise {
-  from {
-    transform: translateY(120%);
-    opacity: 0;
-  }
-  to {
-    transform: none;
-    opacity: 1;
-  }
-}
-.intro-rise {
-  animation: intro-rise 1s cubic-bezier(0.22, 1, 0.36, 1) both;
 }
 
 /* ============ hero name entrance ============ */
@@ -170,7 +156,6 @@ body {
   transform: translateY(115%);
   transition: transform 1s cubic-bezier(0.22, 1, 0.36, 1) var(--d, 0ms);
 }
-.is-in .line-in,
 [data-reveal].is-in .line-in {
   transform: translateY(0);
 }
@@ -213,9 +198,6 @@ body {
 .burger:hover .burger-box span {
   background: var(--color-amber);
 }
-.burger-box span:nth-child(2) {
-  transform-origin: center;
-}
 [data-open="1"] .burger-box span:nth-child(1) {
   transform: translateY(7px) rotate(45deg);
 }
@@ -231,7 +213,7 @@ body {
   position: fixed;
   inset: 0;
   z-index: 85;
-  background: rgba(5, 7, 13, 0.92);
+  background: rgba(5, 7, 13, 0.93);
   backdrop-filter: blur(18px);
   transform: translateY(-102%);
   transition: transform 0.7s cubic-bezier(0.76, 0, 0.24, 1);
@@ -247,10 +229,6 @@ body {
 .nav-overlay.open .nav-link {
   opacity: 1;
   transform: translateY(0);
-}
-
-.vertical-text {
-  writing-mode: vertical-rl;
 }
 
 /* ============ animated pieces ============ */
@@ -304,14 +282,25 @@ body {
   animation: scroll-line 2s cubic-bezier(0.65, 0, 0.35, 1) infinite;
 }
 
+@keyframes marquee-move {
+  to {
+    transform: translateX(50%);
+  }
+}
+.marquee-track {
+  animation: marquee-move 32s linear infinite;
+}
+.marquee-track:hover {
+  animation-play-state: paused;
+}
+
 /* ============ skill bars ============ */
 .skill-wrap .skill-fill {
   transform: scaleX(0);
   transform-origin: right;
   transition: transform 1.5s cubic-bezier(0.22, 1, 0.36, 1) 0.2s;
 }
-.skill-wrap.is-in .skill-fill,
-.is-in .skill-wrap .skill-fill {
+.skill-wrap.is-in .skill-fill {
   transform: scaleX(1);
 }
 
@@ -326,6 +315,11 @@ body {
 }
 .acc-body > div {
   overflow: hidden;
+}
+
+/* ============ stack cards ============ */
+.stack-card {
+  will-change: transform;
 }
 
 /* ============ misc ============ */
@@ -347,34 +341,6 @@ body {
   transition: transform 0.35s cubic-bezier(0.22, 1, 0.36, 1);
 }
 
-.tilt {
-  transform-style: preserve-3d;
-  will-change: transform;
-  transition: transform 0.35s cubic-bezier(0.22, 1, 0.36, 1), border-color 0.35s, box-shadow 0.35s;
-}
-
-/* ============ arc gallery cards ============ */
-.arc-card {
-  width: 62px;
-  height: 89px;
-  margin: -44px 0 0 -31px; /* center pivot */
-  cursor: pointer;
-}
-@media (min-width: 640px) {
-  .arc-card {
-    width: 72px;
-    height: 104px;
-    margin: -52px 0 0 -36px;
-  }
-}
-@media (min-width: 1024px) {
-  .arc-card {
-    width: 82px;
-    height: 118px;
-    margin: -59px 0 0 -41px;
-  }
-}
-
 /* ============ noise + vignette ============ */
 .noise {
   position: fixed;
@@ -382,7 +348,7 @@ body {
   z-index: 90;
   pointer-events: none;
   opacity: 0.05;
-  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='240' height='240'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.85' numOctaves='2'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='240' height='240'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.8' numOctaves='2'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
   animation: noise-shift 0.6s steps(6) infinite;
 }
 @keyframes noise-shift {
@@ -423,13 +389,16 @@ body {
   .floaty,
   .noise,
   .scroll-line,
-  .blink {
+  .blink,
+  .marquee-track,
+  .hero-rise {
     animation: none !important;
   }
   [data-reveal],
   .line-in,
   .nav-link,
-  .nav-overlay {
+  .nav-overlay,
+  .skill-fill {
     transition-duration: 0.01ms !important;
   }
   [data-reveal] {

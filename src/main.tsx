@@ -1,16 +1,21 @@
 import React from "react";
 import ReactDOM from "react-dom/client";
 import "./index.css";
-import App from "./App.tsx";
+import App from "./App";
+import { loadFonts } from "./fonts";
 
-/* last line of defense: never show a blank page */
+const w = window as unknown as { __APP_MOUNTED__?: boolean; __bootFail?: (m: string) => void };
+/* The bundle executed — tell the boot loader right away */
+w.__APP_MOUNTED__ = true;
+loadFonts();
+
 class Boot extends React.Component<{ children: React.ReactNode }, { err: boolean }> {
   state = { err: false };
   static getDerivedStateFromError() {
     return { err: true };
   }
   componentDidCatch(err: unknown) {
-    console.error("boot error:", err);
+    console.error("app error:", err);
   }
   render() {
     if (this.state.err) {
@@ -30,7 +35,7 @@ class Boot extends React.Component<{ children: React.ReactNode }, { err: boolean
         >
           <div>
             <h1 style={{ fontSize: "2rem", marginBottom: "1rem" }}>اتصال به کهکشان قطع شد!</h1>
-            <p style={{ color: "#8ea3bd", marginBottom: "1.5rem", lineHeight: 2 }}>
+            <p style={{ color: "#8ea3bd", marginBottom: "1.5rem" }}>
               یک خطای غیرمنتظره رخ داد. لطفاً صفحه را رفرش کنید.
             </p>
             <button
@@ -56,18 +61,14 @@ class Boot extends React.Component<{ children: React.ReactNode }, { err: boolean
   }
 }
 
-/* The bundle executed — stop the watchdog timers */
-(window as unknown as { __APP_MOUNTED__: boolean }).__APP_MOUNTED__ = true;
-
 try {
   ReactDOM.createRoot(document.getElementById("root")!).render(
     <Boot>
       <App />
     </Boot>
   );
-  /* render committed — the loader can go */
+  /* React finished its first render — remove the boot loader */
   document.getElementById("boot")?.remove();
 } catch (err) {
-  const w = window as unknown as { __bootFail?: (m: string) => void };
   w.__bootFail?.("خطا در رندر اولیه: " + String(err));
 }

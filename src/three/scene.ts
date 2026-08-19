@@ -4,26 +4,27 @@ import { RenderPass } from "three/examples/jsm/postprocessing/RenderPass.js";
 import { UnrealBloomPass } from "three/examples/jsm/postprocessing/UnrealBloomPass.js";
 import { OutputPass } from "three/examples/jsm/postprocessing/OutputPass.js";
 
-export interface CosmosAPI {
-  onScroll(progress: number): void;
+export interface SceneAPI {
+  setProgress(p: number): void;
   setEnergy(v: number): void;
   dispose(): void;
 }
 
-const clamp = (v: number, a: number, b: number) => Math.min(b, Math.max(a, v));
+const clamp01 = (v: number) => Math.min(1, Math.max(0, v));
 const lerp = (a: number, b: number, t: number) => a + (b - a) * t;
-const smoothstep = (x: number, a: number, b: number) => {
-  const t = clamp((x - a) / (b - a), 0, 1);
+const smooth = (x: number, a: number, b: number) => {
+  const t = clamp01((x - a) / (b - a));
   return t * t * (3 - 2 * t);
 };
 
-/* Camera keyframes across the whole journey (vaalentin style):
-   HORIZON -> COSMOS -> INFINITY -> deep space */
+/* Camera keyframes — one per act of the story */
 const KEYS = [
-  { x: 0, y: 30, z: 300 },
-  { x: 0, y: 40, z: -60 },
-  { x: 0, y: 52, z: -720 },
-  { x: 0, y: 62, z: -1160 },
+  { x: 0, y: 26, z: 300 }, // ACT I  — the horizon
+  { x: 0, y: 34, z: -40 }, // ACT II — the mind
+  { x: 0, y: 44, z: -380 }, // ACT III — the arsenal
+  { x: 0, y: 52, z: -700 }, // ACT IV — the works
+  { x: 0, y: 60, z: -1000 }, // ACT V — the base
+  { x: 0, y: 68, z: -1320 }, // ACT VI — infinity
 ];
 
 const STAR_VERT = /* glsl */ `
@@ -83,8 +84,7 @@ const NEBULA_FRAG = /* glsl */ `
     vec3 col = mix(uC1, uC2, m * 0.5 + 0.5);
     float alpha = uOpacity * (1.0 - length(vUv - 0.5) * 1.7);
     alpha *= 1.0 + vElev * 0.008;
-    alpha = max(alpha, 0.0);
-    gl_FragColor = vec4(col, alpha);
+    gl_FragColor = vec4(col, max(alpha, 0.0));
   }
 `;
 
@@ -143,7 +143,7 @@ function makeStarLayer(count: number, depth: number, energy: { value: number }) 
   return new THREE.Points(geo, mat);
 }
 
-/* deterministic pseudo random so mountains look crafted, not noisy */
+/* deterministic pseudo random so mountain ridges look crafted */
 function seeded(seed: number) {
   let s = seed;
   return () => {
@@ -152,7 +152,15 @@ function seeded(seed: number) {
   };
 }
 
-export function createCosmos(canvas: HTMLCanvasElement): CosmosAPI {
+export function createScene(canvas: HTMLCanvasElement): SceneAPI | null {
+  let renderer: THREE.WebGLRenderer;
+  try {
+    renderer = new THREE.WebGLRenderer({ canvas, antialias: true });
+  } catch (err) {
+    console.warn("WebGL unavailable:", err);
+    return null;
+  }
+
   const scene = new THREE.Scene();
   scene.background = new THREE.Color(0x05070d);
   scene.fog = new THREE.FogExp2(0x05070d, 0.00022);
@@ -160,26 +168,36 @@ export function createCosmos(canvas: HTMLCanvasElement): CosmosAPI {
   const camera = new THREE.PerspectiveCamera(75, innerWidth / innerHeight, 0.1, 3000);
   camera.position.set(KEYS[0].x, KEYS[0].y, KEYS[0].z);
 
-  const renderer = new THREE.WebGLRenderer({ canvas, antialias: true });
   renderer.setSize(innerWidth, innerHeight);
   renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
   renderer.toneMapping = THREE.ACESFilmicToneMapping;
   renderer.toneMappingExposure = 0.9;
 
-  const composer = new EffectComposer(renderer);
-  composer.addPass(new RenderPass(scene, camera));
-  const bloom = new UnrealBloomPass(new THREE.Vector2(innerWidth, innerHeight), 0.85, 0.55, 0.18);
-  composer.addPass(bloom);
-  composer.addPass(new OutputPass());
+  let composer: EffectComposer | null = null;
+  let bloom: UnrealBloomPass | null = null;
+  try {
+    composer = new EffectComposer(renderer);
+    composer.addPass(new RenderPass(scene, camera));
+    bloom = new UnrealBloomPass(new THREE.Vector2(innerWidth, innerHeight), 0.85, 0.55, 0.18);
+    composer.addPass(bloom);
+    composer.addPass(new OutputPass());
+  } catch (err) {
+    console.warn("post-processing unavailable:", err);
+    composer = null;
+  }
 
-  /* ---------- stars ---------- */
+  /* stars */
   const energyU = { value: 0 };
-  const starLayers = [makeStarLayer(4200, 0, energyU), makeStarLayer(3400, 1, energyU), makeStarLayer(2600, 2, energyU)];
+  const starLayers = [
+    makeStarLayer(4200, 0, energyU),
+    makeStarLayer(3400, 1, energyU),
+    makeStarLayer(2600, 2, energyU),
+  ];
   const starGroup = new THREE.Group();
   starLayers.forEach((s) => starGroup.add(s));
   scene.add(starGroup);
 
-  /* ---------- nebula ---------- */
+  /* nebula */
   const nebula = new THREE.Mesh(
     new THREE.PlaneGeometry(8000, 4000, 96, 96),
     new THREE.ShaderMaterial({
@@ -197,10 +215,10 @@ export function createCosmos(canvas: HTMLCanvasElement): CosmosAPI {
       depthWrite: false,
     })
   );
-  nebula.position.set(0, 40, -1500);
+  nebula.position.set(0, 40, -1600);
   scene.add(nebula);
 
-  /* ---------- mountains (4 parallax silhouette layers) ---------- */
+  /* mountain silhouettes — they fly past as the story deepens */
   const LAYERS = [
     { z: -60, h: 60, color: 0x101f36, op: 1 },
     { z: -140, h: 84, color: 0x0e2440, op: 0.88 },
@@ -223,21 +241,17 @@ export function createCosmos(canvas: HTMLCanvasElement): CosmosAPI {
     }
     pts.push(new THREE.Vector2(1700, -700));
     pts.push(new THREE.Vector2(-1700, -700));
-    const geo = new THREE.ShapeGeometry(new THREE.Shape(pts));
-    const mat = new THREE.MeshBasicMaterial({
-      color: L.color,
-      transparent: true,
-      opacity: L.op,
-      side: THREE.DoubleSide,
-    });
-    const m = new THREE.Mesh(geo, mat);
+    const m = new THREE.Mesh(
+      new THREE.ShapeGeometry(new THREE.Shape(pts)),
+      new THREE.MeshBasicMaterial({ color: L.color, transparent: true, opacity: L.op, side: THREE.DoubleSide })
+    );
     m.position.set(0, -26 - idx * 9, L.z);
     m.userData = { baseZ: L.z, idx, baseOp: L.op };
     scene.add(m);
     mountains.push(m);
   });
 
-  /* ---------- atmosphere shell around the final station ---------- */
+  /* atmosphere shell at the journey's end */
   const atmo = new THREE.Mesh(
     new THREE.SphereGeometry(700, 40, 40),
     new THREE.ShaderMaterial({
@@ -250,33 +264,21 @@ export function createCosmos(canvas: HTMLCanvasElement): CosmosAPI {
       depthWrite: false,
     })
   );
-  atmo.position.set(0, 20, -950);
+  atmo.position.set(0, 20, -1150);
   scene.add(atmo);
 
-  /* ---------- state ---------- */
+  /* state */
   const clock = new THREE.Clock();
   let raf = 0;
+  let disposed = false;
   let progress = 0;
   let energyTarget = 0;
   const pointer = { x: 0, y: 0, sx: 0, sy: 0 };
-  const smoothCam = { x: KEYS[0].x, y: KEYS[0].y, z: KEYS[0].z };
-  const targetCam = { x: KEYS[0].x, y: KEYS[0].y, z: KEYS[0].z };
+  const smoothCam = { ...KEYS[0] };
+  const targetCam = { ...KEYS[0] };
   const look = new THREE.Vector3(0, 12, -600);
 
-  function animate() {
-    raf = requestAnimationFrame(animate);
-    const t = clock.getElapsedTime();
-    try {
-      frame(t);
-    } catch (err) {
-      /* keep the loop alive even if one frame fails */
-      console.warn("cosmos frame error:", err);
-    }
-  }
-
-  function frame(t: number) {
-
-    /* camera easing toward scroll target + float */
+  const frame = (t: number) => {
     smoothCam.x += (targetCam.x - smoothCam.x) * 0.05;
     smoothCam.y += (targetCam.y - smoothCam.y) * 0.05;
     smoothCam.z += (targetCam.z - smoothCam.z) * 0.05;
@@ -292,25 +294,21 @@ export function createCosmos(canvas: HTMLCanvasElement): CosmosAPI {
     starGroup.rotation.y = pointer.sx * 0.03;
     starGroup.rotation.x = pointer.sy * 0.02;
 
-    /* energy easing -> bloom + stars */
     energyU.value += (energyTarget - energyU.value) * 0.06;
-    bloom.strength = 0.85 + energyU.value * 0.45;
+    if (bloom) bloom.strength = 0.85 + energyU.value * 0.45;
 
-    /* stars */
     starLayers.forEach((s, i) => {
       (s.material as THREE.ShaderMaterial).uniforms.uTime.value = t;
       s.rotation.z = t * 0.004 * (i + 1);
     });
 
-    /* nebula drifts closer as we travel deeper */
     const nm = nebula.material as THREE.ShaderMaterial;
     nm.uniforms.uTime.value = t * 0.5;
     nm.uniforms.uOpacity.value = 0.1 + progress * 0.55 + energyU.value * 0.15;
-    nebula.position.z = -1500 + progress * 950;
+    nebula.position.z = -1600 + progress * 1000;
     nebula.rotation.z = t * 0.01;
 
-    /* mountains: parallax drift + hyperspace fly-away near the end */
-    const fly = smoothstep(progress, 0.6, 0.82);
+    const fly = smooth(progress, 0.55, 0.8);
     mountains.forEach((m) => {
       const u = m.userData as { baseZ: number; idx: number; baseOp: number };
       const par = 1 + u.idx * 0.6;
@@ -320,19 +318,23 @@ export function createCosmos(canvas: HTMLCanvasElement): CosmosAPI {
       (m.material as THREE.MeshBasicMaterial).opacity = u.baseOp * (1 - fly * 0.95);
     });
 
-    /* atmosphere pulse */
-    const am = atmo.material as THREE.ShaderMaterial;
-    am.uniforms.uTime.value = t;
+    (atmo.material as THREE.ShaderMaterial).uniforms.uTime.value = t;
 
+    if (composer) composer.render();
+    else renderer.render(scene, camera);
+  };
+
+  const tick = () => {
+    if (disposed) return;
+    raf = requestAnimationFrame(tick);
     try {
-      composer.render();
-    } catch {
-      renderer.render(scene, camera);
+      frame(clock.getElapsedTime());
+    } catch (err) {
+      console.warn("scene frame error:", err);
     }
-  }
-  animate();
+  };
+  tick();
 
-  /* ---------- events ---------- */
   const onPointer = (e: PointerEvent) => {
     pointer.x = (e.clientX / innerWidth) * 2 - 1;
     pointer.y = -((e.clientY / innerHeight) * 2 - 1);
@@ -341,14 +343,14 @@ export function createCosmos(canvas: HTMLCanvasElement): CosmosAPI {
     camera.aspect = innerWidth / innerHeight;
     camera.updateProjectionMatrix();
     renderer.setSize(innerWidth, innerHeight);
-    composer.setSize(innerWidth, innerHeight);
+    composer?.setSize(innerWidth, innerHeight);
   };
   window.addEventListener("pointermove", onPointer, { passive: true });
   window.addEventListener("resize", onResize);
 
   return {
-    onScroll(p: number) {
-      progress = clamp(p, 0, 1);
+    setProgress(p: number) {
+      progress = clamp01(p);
       const u = progress * (KEYS.length - 1);
       const i = Math.min(KEYS.length - 2, Math.floor(u));
       const f = u - i;
@@ -357,21 +359,22 @@ export function createCosmos(canvas: HTMLCanvasElement): CosmosAPI {
       targetCam.z = lerp(KEYS[i].z, KEYS[i + 1].z, f);
     },
     setEnergy(v: number) {
-      energyTarget = clamp(v, 0, 1);
+      energyTarget = clamp01(v);
     },
     dispose() {
+      disposed = true;
       cancelAnimationFrame(raf);
       window.removeEventListener("pointermove", onPointer);
       window.removeEventListener("resize", onResize);
       scene.traverse((o) => {
         const mesh = o as THREE.Mesh;
         if (mesh.geometry) mesh.geometry.dispose();
-        const mat = (mesh as THREE.Mesh).material as THREE.Material | THREE.Material[] | undefined;
+        const mat = mesh.material as THREE.Material | THREE.Material[] | undefined;
         if (Array.isArray(mat)) mat.forEach((mm) => mm.dispose());
         else if (mat) mat.dispose();
       });
-      bloom.dispose();
-      composer.dispose();
+      bloom?.dispose();
+      composer?.dispose();
       renderer.dispose();
     },
   };
