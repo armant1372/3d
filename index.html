@@ -65,6 +65,9 @@
         color: #f2a33c;
         font-size: 12px;
         line-height: 1.8;
+        direction: ltr;
+        text-align: left;
+        word-break: break-word;
       }
       .boot-btn {
         display: none;
@@ -83,6 +86,181 @@
         to {
           transform: rotate(360deg);
         }
+      }
+      /* ---------- static fallback page ---------- */
+      #fallback {
+        position: relative;
+        z-index: 6;
+        min-height: 100vh;
+        background: #05070d;
+        color: #e9eef7;
+        font-family: Tahoma, "Segoe UI", sans-serif;
+        direction: rtl;
+        padding: 0 20px 60px;
+      }
+      #fallback .fb-wrap {
+        max-width: 900px;
+        margin: 0 auto;
+      }
+      #fallback .fb-banner {
+        background: #12233d;
+        border: 1px solid #1c2a44;
+        border-radius: 10px;
+        padding: 12px 16px;
+        margin: 18px 0 34px;
+        font-size: 12.5px;
+        color: #8ea3bd;
+        line-height: 1.9;
+      }
+      #fallback .fb-banner b {
+        color: #f2a33c;
+      }
+      #fallback .fb-banner a {
+        color: #2cc9ae;
+      }
+      #fallback .fb-err {
+        direction: ltr;
+        text-align: left;
+        background: #0b1322;
+        border: 1px solid #1c2a44;
+        border-radius: 8px;
+        padding: 8px 12px;
+        margin-top: 10px;
+        color: #ff9d94;
+        font-size: 11.5px;
+        word-break: break-word;
+      }
+      #fallback h1 {
+        font-size: 44px;
+        margin: 0 0 4px;
+        color: #f2a33c;
+      }
+      #fallback .fb-en {
+        direction: ltr;
+        text-align: right;
+        font-size: 14px;
+        letter-spacing: 0.3em;
+        color: #8ea3bd;
+        margin-bottom: 6px;
+      }
+      #fallback .fb-role {
+        color: #2cc9ae;
+        font-size: 13px;
+        margin-bottom: 26px;
+      }
+      #fallback p {
+        line-height: 2.1;
+        color: #b9c7da;
+        font-size: 14px;
+      }
+      #fallback h2 {
+        font-size: 20px;
+        color: #e9eef7;
+        border-right: 3px solid #f2a33c;
+        padding-right: 10px;
+        margin: 38px 0 16px;
+      }
+      #fallback .fb-stats {
+        display: flex;
+        gap: 12px;
+        flex-wrap: wrap;
+        margin: 18px 0;
+      }
+      #fallback .fb-stat {
+        flex: 1;
+        min-width: 140px;
+        background: #0b1322;
+        border: 1px solid #1c2a44;
+        border-radius: 10px;
+        padding: 16px;
+        text-align: center;
+      }
+      #fallback .fb-stat b {
+        display: block;
+        font-size: 28px;
+        color: #f2a33c;
+        margin-bottom: 4px;
+      }
+      #fallback .fb-stat span {
+        font-size: 12px;
+        color: #8ea3bd;
+      }
+      #fallback .fb-skill {
+        margin-bottom: 12px;
+      }
+      #fallback .fb-skill .fb-row {
+        display: flex;
+        justify-content: space-between;
+        font-size: 13px;
+        margin-bottom: 5px;
+      }
+      #fallback .fb-skill .fb-row span:last-child {
+        direction: ltr;
+        color: #f2a33c;
+      }
+      #fallback .fb-bar {
+        height: 6px;
+        background: #1c2a44;
+        border-radius: 6px;
+        overflow: hidden;
+      }
+      #fallback .fb-bar i {
+        display: block;
+        height: 100%;
+        border-radius: 6px;
+        background: linear-gradient(90deg, #f2a33c, #2cc9ae);
+      }
+      #fallback .fb-proj {
+        background: #0b1322;
+        border: 1px solid #1c2a44;
+        border-radius: 10px;
+        padding: 16px 18px;
+        margin-bottom: 12px;
+      }
+      #fallback .fb-proj b {
+        color: #e9eef7;
+        font-size: 15px;
+      }
+      #fallback .fb-proj em {
+        display: inline-block;
+        font-style: normal;
+        font-size: 10.5px;
+        color: #2cc9ae;
+        border: 1px solid #1c2a44;
+        border-radius: 4px;
+        padding: 2px 8px;
+        margin-right: 8px;
+        direction: ltr;
+      }
+      #fallback .fb-links {
+        display: flex;
+        gap: 10px;
+        flex-wrap: wrap;
+        margin-top: 14px;
+      }
+      #fallback .fb-links a {
+        display: inline-block;
+        background: #0b1322;
+        border: 1px solid #1c2a44;
+        color: #e9eef7;
+        text-decoration: none;
+        border-radius: 8px;
+        padding: 10px 18px;
+        font-size: 13px;
+        direction: ltr;
+      }
+      #fallback .fb-links a.fb-mail {
+        background: #f2a33c;
+        color: #070d16;
+        font-weight: 700;
+        border-color: #f2a33c;
+      }
+      #fallback footer {
+        margin-top: 44px;
+        text-align: center;
+        color: #5c7291;
+        font-size: 12px;
+        direction: ltr;
       }
     </style>
   </head>
@@ -108,9 +286,16 @@
         var status = document.getElementById("boot-status");
         var detail = document.getElementById("boot-detail");
         var retry = document.getElementById("boot-retry");
+        var failedMsg = null;
+
+        /* checkpoint updates from the app bundle */
+        window.__BOOT_STEP__ = function (t) {
+          if (status && !window.__APP_MOUNTED__) status.textContent = t;
+        };
         window.__bootFail = function (msg) {
           if (window.__APP_MOUNTED__) return;
-          if (status) status.textContent = "مشکل در بارگذاری سایت";
+          failedMsg = msg;
+          if (status) status.textContent = "مشکل در بارگذاری برنامهٔ اصلی";
           if (detail) {
             detail.style.display = "block";
             detail.textContent = msg;
@@ -118,22 +303,87 @@
           if (retry) retry.style.display = "inline-block";
         };
         window.addEventListener("error", function (e) {
-          window.__bootFail("خطای جاوااسکریپت: " + (e.message || "نامشخص"));
+          var m = e.message || "نامشخص";
+          if (e.lineno) m += "  [line " + e.lineno + ":" + e.colno + "]";
+          window.__bootFail("JS Error: " + m);
         });
         window.addEventListener("unhandledrejection", function (e) {
           var m = e.reason && e.reason.message ? e.reason.message : String(e.reason);
-          window.__bootFail("خطای غیرمنتظره: " + m);
+          window.__bootFail("Unhandled rejection: " + m);
         });
+
+        /* guaranteed content: if the fancy app doesn't mount, show the static portfolio */
         setTimeout(function () {
-          if (!window.__APP_MOUNTED__ && status && status.textContent.indexOf("مشکل") === -1) {
-            status.textContent = "در حال دریافت برنامه… اگر بیش از چند ثانیه ماند، صفحه را رفرش کنید";
+          if (!window.__APP_MOUNTED__ && !window.__FALLBACK_SHOWN__) showFallback();
+        }, 7000);
+
+        function showFallback() {
+          window.__FALLBACK_SHOWN__ = true;
+          var el = document.createElement("div");
+          el.id = "fallback";
+          el.innerHTML = FALLBACK_HTML;
+          document.body.appendChild(el);
+          var errBox = document.getElementById("fb-errbox");
+          if (errBox && failedMsg) {
+            errBox.style.display = "block";
+            errBox.textContent = failedMsg;
           }
-        }, 4000);
-        setTimeout(function () {
-          if (!window.__APP_MOUNTED__) {
-            window.__bootFail("برنامه در زمان مقرر اجرا نشد. لطفاً صفحه را با Ctrl+Shift+R دوباره بارگذاری کنید.");
-          }
-        }, 12000);
+          var b = document.getElementById("boot");
+          if (b) b.style.display = "none";
+        }
+
+        var SK = [
+          ["Brand Strategy — استراتژی برند", 98],
+          ["Creative Direction — هدایت خلاق", 96],
+          ["Adobe Creative Suite", 95],
+          ["Digital Marketing — بازاریابی دیجیتال", 94],
+          ["AI & Automation — هوش مصنوعی", 92],
+          ["WebGL & Interactive Experience", 85]
+        ];
+        var PR = [
+          ["Bight Branding Agency", "Brand Identity", "طراحی هویت برند و استراتژی تبلیغاتی برای کسب‌وکارها."],
+          ["Zahedan Marketplace Platform", "E-Commerce", "پلتفرم آنلاین برای توسعهٔ فروش کسب‌وکارهای چهارراه رسولی زاهدان."],
+          ["AI Creative Lab", "Artificial Intelligence", "توسعهٔ راهکارهای مبتنی بر هوش مصنوعی برای تولید محتوا و برندینگ."],
+          ["Interactive Portfolio", "WebGL Experience", "طراحی وب‌سایت شخصی سه‌بعدی و تعاملی با Three.js."]
+        ];
+        var skillsHtml = "";
+        for (var i = 0; i < SK.length; i++) {
+          skillsHtml +=
+            '<div class="fb-skill"><div class="fb-row"><span>' + SK[i][0] + "</span><span>" + SK[i][1] +
+            '%</span></div><div class="fb-bar"><i style="width:' + SK[i][1] + '%"></i></div></div>';
+        }
+        var projHtml = "";
+        for (var j = 0; j < PR.length; j++) {
+          projHtml +=
+            '<div class="fb-proj"><em>' + PR[j][1] + "</em> <b>" + PR[j][0] + "</b><p>" + PR[j][2] + "</p></div>";
+        }
+
+        var FALLBACK_HTML =
+          '<div class="fb-wrap">' +
+          '<div class="fb-banner">⚡ این <b>نسخهٔ سبک</b>ٔ سایت است — برنامهٔ سه‌بعدی اصلی در مرورگر شما اجرا نشد، اما همهٔ اطلاعات پیش روی شماست. ' +
+          '<a href="javascript:location.reload()">تلاش مجدد برای نسخهٔ اصلی</a>' +
+          '<div class="fb-err" id="fb-errbox" style="display:none"></div></div>' +
+          '<div class="fb-en">ARMAN TEIMOORI</div>' +
+          "<h1>آرمان تیموری</h1>" +
+          '<div class="fb-role">CEO, Brand Strategist & Creative Technologist — بنیان‌گذار Bight Branding Agency</div>' +
+          "<p>من آرمان تیموری، بنیان‌گذار و مدیرعامل آژانس برندینگ Bight Branding Agency هستم. تمرکز اصلی من بر طراحی هویت برند، استراتژی کسب‌وکار، تبلیغات خلاق، بازاریابی دیجیتال و استفاده از هوش مصنوعی برای توسعهٔ برندهاست.</p>" +
+          "<p>باور دارم برندهای قدرتمند تنها با طراحی زیبا ساخته نمی‌شوند؛ بلکه ترکیبی از استراتژی، تجربهٔ کاربری، تکنولوژی و خلاقیت هستند.</p>" +
+          '<div class="fb-stats">' +
+          '<div class="fb-stat"><b>+۸</b><span>سال تجربه</span></div>' +
+          '<div class="fb-stat"><b>+۱۲۰</b><span>پروژهٔ تکمیل‌شده</span></div>' +
+          '<div class="fb-stat"><b>+۷۰</b><span>مشتری راضی</span></div>' +
+          "</div>" +
+          "<h2>مهارت‌ها</h2>" + skillsHtml +
+          "<h2>پروژه‌های برگزیده</h2>" + projHtml +
+          "<h2>تماس</h2>" +
+          '<div class="fb-links">' +
+          '<a class="fb-mail" href="mailto:elite.1372@gmail.com">elite.1372@gmail.com</a>' +
+          '<a href="https://github.com/armant1372" target="_blank" rel="noreferrer">GitHub</a>' +
+          '<a href="https://www.linkedin.com/in/arman-teimoori/" target="_blank" rel="noreferrer">LinkedIn</a>' +
+          '<a href="https://t.me/ArmanTeimoori" target="_blank" rel="noreferrer">Telegram</a>' +
+          "</div>" +
+          "<footer>Designed & Developed by Arman Teimoori © 2026</footer>" +
+          "</div>";
       })();
     </script>
     <script type="module" src="/src/main.tsx"></script>

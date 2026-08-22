@@ -2,12 +2,16 @@ import React from "react";
 import ReactDOM from "react-dom/client";
 import "./index.css";
 import App from "./App";
-import { loadFonts } from "./fonts";
 
-const w = window as unknown as { __APP_MOUNTED__?: boolean; __bootFail?: (m: string) => void };
-/* The bundle executed — tell the boot loader right away */
+const w = window as unknown as {
+  __APP_MOUNTED__?: boolean;
+  __bootFail?: (m: string) => void;
+  __BOOT_STEP__?: (t: string) => void;
+};
+
+/* The bundle parsed and all modules evaluated — mark it immediately */
 w.__APP_MOUNTED__ = true;
-loadFonts();
+w.__BOOT_STEP__?.("برنامه دریافت شد — در حال ساخت صحنه…");
 
 class Boot extends React.Component<{ children: React.ReactNode }, { err: boolean }> {
   state = { err: false };
@@ -67,8 +71,9 @@ try {
       <App />
     </Boot>
   );
-  /* React finished its first render — remove the boot loader */
+  /* React finished its first render — remove loader and any static fallback */
   document.getElementById("boot")?.remove();
+  document.getElementById("fallback")?.remove();
 } catch (err) {
   w.__bootFail?.("خطا در رندر اولیه: " + String(err));
 }
